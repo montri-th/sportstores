@@ -1,12 +1,16 @@
 # CityMETER · Sport Stores
 
-> Sport stores across Thailand by brand, venue and neighbourhood: 693 outlets the research register counts (1,099 records; 406 under review), 52 distinct brands, 52 provinces, 111 venues and 58 neighbourhoods of the CityMETER central neighbourhood registry. Research data exported 2026-12-24; a public demo, not production.
+> The sport store listings of the CityMETER research register by brand, venue and neighbourhood: 1,099 listings, 719 of which pass the register's count rule (the other 380 wait for a check or are not counted, each with its reason), 190 distinct brands, 53 provinces, 111 venues and 58 neighbourhoods of the CityMETER central neighbourhood registry. The sheet was read on 2026-12-25; a public demo, not production.
 
 What one figure means:
-- outlet (สาขา) = one record of the research register that its count rule accepts: One count per store or point of sale of the sport brands and retailers in the research list, as the brand, a retailer or a shopping centre publishes it, with a province; listings waiting to be confirmed as a store or a counter are not counted. Not a field-verified open shop.
+- listing (รายการ) = one record of the research register, shown with its status at the owner's request. Not a field-verified open shop, and not a census of Thailand.
+- passes the count rule (ผ่านเกณฑ์นับ) = One count per store or point of sale of the sport brands and retailers in the research list, as the brand, a retailer or a shopping centre publishes it, with a province; listings waiting to be confirmed as a store or a counter are not counted.
+- area totals, colours and brand counts use every listing except duplicates and parts of a listed place (9), which are shown beside the listing they belong to. 11 listings have no province yet.
+- outlet (สาขา) = a listing of one brand, the unit of the map, the legend and the first finding while the filters leave exactly one brand; otherwise areas count brands.
 - brand (แบรนด์) = distinct brand label; a listing without a brand counts as one brand under its own name.
-- point = the source's own point (262), the host complex point the register records (0) or the point of the CityMETER venue the listing names (206). A host or venue point is a reference, never the shop's entrance. 225 outlets have no point: they stay in their province's counts and in the table.
+- point = the source's own point (398), the host complex point the register records (0) the point of the CityMETER venue the listing names (288), or a point the register has not selected or checked (0, drawn hollow: “position not verified”). A host or venue point is a reference, never the shop's entrance. 413 listings have no point: they stay in the table and in their province's counts.
 - neighbourhood (ย่าน) = a draft outline of the CityMETER central neighbourhood registry, as CityMETER · Commercial District publishes it; membership by point-in-polygon; not an administrative boundary.
+- brand mark = the mark the research register holds for the brand, matched by SHA-256 and brand id (149 of 190 brands; 23 are another party's and say so). Marks belong to their owners; showing one is not a trademark licence.
 - colour = the LDS 0.9.7 count scale, all 41 samples by rank among the values on screen; 0 is a measured zero, never missing.
 - area context = People aged 15–59 in the register of the country or a province over time, read from CityMETER · Administrative Area: context for the area, never a number of customers.
 
@@ -15,4 +19,4 @@ Do not infer sales, footfall, income, demand or market share from shop presence.
 - Page: https://montri-th.github.io/sportstores/
 - Method: DATA_METHOD.md
 - Product statement: PRODUCT_STATEMENT.md
-- Data: data/shops.json (meta, rows, centers, brands), data/neighborhoods.geojson, data/provinces.geojson, data/venue-buildings.geojson
+- Data: data/shops.json (meta, rows, centers, brands), data/brand-logos.json, data/venue-logos.json, data/neighborhoods.geojson, data/provinces.geojson, data/venue-buildings.geojson

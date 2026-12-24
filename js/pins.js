@@ -1,5 +1,7 @@
 /**
- * Store pins: one HTML marker per mapped observation, never aggregated.
+ * Store pins: one HTML marker per mapped listing, never aggregated. A listing whose point the research register records
+ * without having selected or checked it stands as a hollow ring in its group's colour (.is-unverified: “position not
+ * verified”); a filled dot is a point the register selected, or the reference point of the place the listing stands in.
  *
  * Source coordinates are projected every frame; co-located points receive a
  * bounded screen-space slot near their own anchor (separatePins) and a leader
@@ -8,11 +10,17 @@
  * every other pin, label and UI obstacle (placeBrandLogos). Hidden logos never
  * hide a pin: the category-coloured dot always remains.
  */
-import {hasPoint, isClosed, SEGMENTS} from './model.js';
+import {hasPoint, isClosed, isUnverified, SEGMENTS} from './model.js';
+import {describeStatus, UNVERIFIED_LABEL} from './profile-model.js';
 import {brandLogoMarkup, getBrandLogo} from './brand-logos.js';
 import {frameChrome} from './frame-geometry.js';
 
 export const MAX_LOGOS = 250;
+/** What a pin says: brand, listing, group — then its status when it waits for a check, and an unverified position. */
+export function pinWords(row) {
+  const status = describeStatus(row);
+  return [row.brand, row.name || row.venue, SEGMENTS[row.segment] || 'ยังไม่ระบุประเภท', status.counted ? '' : status.label, isUnverified(row) ? UNVERIFIED_LABEL : ''].filter(Boolean).join(' · ');
+}
 /** Logos (and full-size pins) only from this zoom: the 3D overview stays calm. */
 export const LOGO_MIN_ZOOM = 14;
 const segmentIndex = new Map(Object.keys(SEGMENTS).map((id, i) => [id, i + 1]));
@@ -109,7 +117,7 @@ export function placeBrandLogos(points, bounds, {limit = MAX_LOGOS, width = 60, 
 export function installStorePins(map, container, {onSelect, onLayout, reservedBottom = () => 90, labelBoxes = null} = {}) {
   const overlay = document.createElement('div');
   overlay.className = 'store-pin-overlay';
-  overlay.setAttribute('aria-label', 'หมุดสาขา ใช้ลูกศรเลือกหมุดถัดไป');
+  overlay.setAttribute('aria-label', 'หมุดรายการ ใช้ลูกศรเลือกหมุดถัดไป');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('pin-leaders');
   svg.setAttribute('aria-hidden', 'true');
@@ -220,10 +228,10 @@ export function installStorePins(map, container, {onSelect, onLayout, reservedBo
       const logo = row.__context ? null : getBrandLogo(row.brand);
       const button = document.createElement('button'), label = document.createElement('span'), dot = document.createElement('span');
       button.type = 'button';
-      button.className = `store-pin${isClosed(row) ? ' is-closed' : ''}${row.__context ? ' is-context' : ''}`;
+      button.className = `store-pin${isClosed(row) ? ' is-closed' : ''}${isUnverified(row) ? ' is-unverified' : ''}${row.__context ? ' is-context' : ''}`;
       button.dataset.storeId = row.id;
       button.dataset.category = String(segmentIndex.get(row.segment) || 0);
-      const text = `${row.brand} · ${row.name || row.venue} · ${SEGMENTS[row.segment] || 'ยังไม่ระบุประเภท'}${isClosed(row) ? ' · ปิดถาวร' : ''}`;
+      const text = pinWords(row);
       button.setAttribute('aria-label', text);
       button.title = text;
       dot.className = 'pin-dot';

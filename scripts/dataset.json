@@ -13,6 +13,7 @@
   "store": "outlet_id",
   "brand": "brand_id"
  },
+ "parent": "canonical_outlet_id",
  "listed": [
   {
    "count_level": [
@@ -164,15 +165,17 @@
   }
  ],
  "point": {
-  "strict": true,
   "own": [
    "source_locator_point_unverified",
    "provider_point_unverified",
    "official_store_destination_point_unverified",
    "publisher_named_map_target_not_entrance_verified"
   ],
-  "noneRole": [
+  "rejectedRole": [
    "held_source_point_label_conflict"
+  ],
+  "rejectedAudit": [
+   "primary_named_host_point_conflict"
   ],
   "notWhen": [
    {
@@ -180,6 +183,10 @@
      "point_held"
     ]
    }
+  ],
+  "raw": [
+   "raw_source_latitude",
+   "raw_source_longitude"
   ]
  },
  "venueLinks": [
@@ -198,6 +205,19 @@
    ]
   }
  ],
+ "logos": {
+  "status": {
+   "เก็บแล้ว": "own",
+   "ยังไม่พบไฟล์ที่ยืนยันได้": "none",
+   "รอยืนยันตัวตน": "unsettled"
+  },
+  "rolePattern": "บทบาทโลโก้: ([a-z_]+)",
+  "roles": {
+   "brand_primary": "brand",
+   "shared_chain_banner": "shared_banner",
+   "parent_complex": "parent"
+  }
+ },
  "personLabel": "ร้านอุปกรณ์กีฬา (ไม่แสดงชื่อบุคคล)",
  "grain": "one listing of the research master (02_STORES): a store or point of sale of a sport brand or retailer, as the brand, a retailer or a shopping centre publishes it — not a field-verified shopfront",
  "countRuleTh": "นับหนึ่งรายการต่อสาขาหรือจุดขายของแบรนด์และร้านกีฬาในรายชื่อวิจัย ตามรายชื่อที่แบรนด์ ผู้ค้าปลีก หรือศูนย์การค้าเผยแพร่ ที่ระบุจังหวัดได้ ไม่รวมรายการที่รอยืนยันว่าเป็นร้านหรือเคาน์เตอร์",
@@ -205,7 +225,7 @@
  "limitations": [
   "Listings are source observations (brands' and retailers' own store locators), not field-verified operating sport stores.",
   "Coverage is what the research collected, not a census of every one of the sport stores in Thailand.",
-  "A point is the one the research master selected for the listing from its source, or the reference point of the place the listing stands in — not a surveyed entrance or unit.",
+  "A point is the one the research master selected for the listing from its source, the reference point of the place the listing stands in, or a point the master records without having selected it (drawn as “position not verified”) — never a surveyed entrance or unit.",
   "A province read from the linked venue, the point or the address, when the master records no province label, is marked on the row.",
   "Public access to a listing does not establish a redistribution or commercial reuse right; brand marks belong to their owners.",
   "Do not infer sales, footfall, income or demand from presence."

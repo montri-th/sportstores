@@ -1,7 +1,7 @@
 {
  "artifact": "CityMETER Sport Stores — 3D-first, neighbourhood-first map of sport stores in Thailand (the code of CityMETER Sport Stores 0.1.9, itself built from CityMETER Luxury Brands 0.8.4)",
- "productVersion": "0.1.0",
- "updatedOn": "2026-12-24",
+ "productVersion": "0.2.0",
+ "updatedOn": "2026-12-25",
  "ldsVersion": "0.9.7",
  "release": "v0.9.7-owner.1",
  "revision": "standalone-0.9.7-r1",
@@ -36,7 +36,7 @@
   "empty, map-failure and load-error paths with actions"
  ],
  "validation": {
-  "status": "release 0.1.0 verification recorded in handoff/VERIFICATION.md",
+  "status": "release 0.2.0 verification recorded in handoff/VERIFICATION.md",
   "scope": "Applied LDS assets, fonts and rendered interfaces. No blanket LDS, CVD, native-device or market-completeness claim."
  },
  "layoutContract": {
@@ -55,14 +55,27 @@
   "pins": "one research-master outlet row per pin; zoom tiers <12 / 12–14 / ≥14; context pins grey and logo-less; screen displacement with leader lines, source coordinates unchanged; below z11 pins stand on their own points while the map moves and are spread apart when it stops; DOM writes only on change and one chrome read per frame (js/frame-geometry.js)",
   "logos": "≤ 250, only at zoom ≥ 14 and only inside the focus; 57 approved brand logos (chains, boutiques, sunglasses); independent shops show their names",
   "venues": "source building footprints/parts with explicit height provenance in map.activeLayer; unknown heights use a marked 3 m display slab; visible in plan and 3D",
-  "neighborhoods": "the CityMETER central neighbourhood registry as CityMETER · Commercial District publishes it (58 of 907 hold a placed outlet); draft outlines and names, no English; membership by point-in-polygon at build time (areaId)",
+  "neighborhoods": "the CityMETER central neighbourhood registry as CityMETER · Commercial District publishes it (58 of 907 hold a placed listing); draft outlines and names, no English; membership by point-in-polygon at build time (areaId)",
   "breadcrumb": "ประเทศไทย › จังหวัด › ย่าน › สถานที่; 77 production province codes; venue id = CityMETER retail venue id (SC-/VN-) else CityMETER Shopping Center id; ย่าน of a venue by point-in-polygon; store is the heading, not a crumb",
   "venueLevel": "only the venue's rows carry detail (blue host, category pins, logos); other venues' buildings fall back to quiet massing and their pins to grey context dots; SCENE.eye lowers massing opacity (city 0.16 / focus 0.62) and buildings standing between the camera and the venue are drawn at 0.14 opacity; the city tier is 0.22 elsewhere and fades to the ground tone by distance from the focus (500 → 2200 m)",
   "areaLabels": "ink chips (--area-label-* tokens, display font, square area glyph, light count badge) clearly distinct from the white logo boxes; quiet labels at 72% opacity"
  },
  "brandIdentity": {
-  "status": "No brand logo is published in this release; brand names stand in for logos on pins, lists and details.",
-  "next": "Logos join only after each file is checked against its source and SHA-256 and its rights are cleared (the method of the sibling demos)."
+  "rule": "the brand name is the record of identity; a mark helps to recognise it. A file is used for a brand only when its SHA-256 equals the hash the research register records for that brand id, never by a name",
+  "coverage": {
+   "brandsOnPage": 190,
+   "withMark": 149,
+   "ownMark": 126,
+   "markOfAnotherParty": 23,
+   "notShown": {
+    "identity_not_settled": 12,
+    "no_file_in_register": 29
+   }
+  },
+  "delivery": "renditions at most 160 px on the longer side (never enlarged, cropped, recoloured or traced) as symbols in 1 SVG sprite file(s); assets/brand-logos-manifest.json records the original and the rendition hash of each",
+  "anotherPartysMark": "a parent place's mark, a group's banner, a retailer's copy or a past mark keeps its role, and its accessible name says whose mark it is",
+  "plate": "an opaque picture keeps the colour of its own corners; a transparent mark stands on the LDS surface-soft stone, on the dark plate when the register or its own light pixels ask for it",
+  "rights": "marks belong to their owners; collecting a file is not a trademark licence"
  },
  "chartContract": {
   "matrix": "table-layout fixed with a colgroup; every cell the same size; caption says size carries no meaning; cell tint = count class"
@@ -71,7 +84,20 @@
  "countryView": "all 77 provinces from the CityMETER production boundaries (via montri-th/commercialdistrict) filled by the 41-sample rank ramp below zoom 9, outlines to zoom 12, labels and the top-20 list in the panel, each a drill-down into the province filter",
  "venueVisibility": "host extrusion installed before every massing tier (MapLibre depth order = draw order) and drawn again on top by the venue x-ray custom layer (scissored depth clear) — visible and clickable at any pan, pitch or zoom",
  "venueLogos": {
-  "status": "No venue logo is published in this release; venue names stand in for logos."
+  "rule": "the marks CityMETER Shopping Center publishes, matched by venue id only",
+  "venuesWithMark": 64,
+  "venues": 111,
+  "delivery": "symbols in assets/venue-logos.svg"
+ },
+ "everyListing": {
+  "rule": "every listing of the research register is in the default view with its status: it passes the sheet's count rule, or it waits for a check with the reason (at the owner's request, release 0.2.0)",
+  "unit": "listing in the research register (รายการในทะเบียนวิจัย)",
+  "outOfTotals": "duplicates and parts of a listed place are shown and stay out of area totals and brand counts",
+  "unverifiedPosition": "a hollow ring in the group's own colour (shape, not colour) and the words “ตำแหน่งยังไม่ยืนยัน”"
+ },
+ "areaMeasure": {
+  "rule": "brands; when the filters leave exactly one brand, that brand's outlets — labels, colours, legend title, lists, charts and the first finding change together and each says its unit (at the owner's request, release 0.2.0)",
+  "zero": "an area at zero under the filters keeps its colour, outline, the legend swatch and its place in the list, and gets no label on the map"
  },
  "areaContext": {
   "rule": "One series of the area, read from CityMETER Administrative Area by relative URL and drawn by the shared trend module (js/shell/trend.js, trend.css); headed as the area context, never as customers.",

@@ -2,8 +2,8 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-sport-stores",
-  "productVersion": "0.1.0",
-  "updatedOn": "2026-12-24",
+  "productVersion": "0.2.0",
+  "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
     "th",
@@ -13,13 +13,13 @@
   "repository": "https://github.com/montri-th/sportstores",
   "liveUrl": "https://montri-th.github.io/sportstores/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/sportstores/",
-  "releaseTag": "20261224-r1",
+  "releaseTag": "20261225-r1",
   "delivery": {
-    "cacheTag": "?v=20261224-r1"
+    "cacheTag": "?v=20261225-r1"
   },
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.7.7"
+    "version": "0.7.8"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/opticalshops",
@@ -40,37 +40,66 @@
     "rows": "the focused selection: pins, counters, table",
     "scopeRows": "filters before any area selection: the first finding's denominator, the choropleth, the charts, exclusive/shared",
     "cohorts": {
-      "listed": 693,
-      "review": 406,
-      "default": "listed"
-    }
+      "all": 1099,
+      "listed": 719,
+      "review": 380,
+      "default": "all"
+    },
+    "totals": "area totals, brand counts and the first finding leave out duplicates and parts of a listed place (nonAdditive)"
   },
+  "everyListing": {
+    "rule": "every listing of the research register is shown with its status (at the owner's request, release 0.2.0)",
+    "records": 1099,
+    "passTheCountRule": 719,
+    "withoutAProvince": 11,
+    "outOfTotals": 9,
+    "positionNotVerified": 0
+  },
+  "areaMeasure": "brands; one brand's outlets when the filters leave exactly one brand (at the owner's request, release 0.2.0); an area at zero gets no map label",
   "firstAha": {
     "rule": "share of distinct brands held by the three registry neighbourhoods with most brands (union, a brand counted once), per selection",
     "fixtures": {
       "areas": [
-        "CMN-TH-0001",
         "CMN-TH-X19C4E42927",
+        "CMN-TH-0001",
         "CMN-TH-636BC89A7A"
       ],
       "names": [
-        "สยาม",
         "ราชประสงค์–ชิดลม",
+        "สยาม",
         "วงแหวนรามอินทรา"
       ],
-      "brands": 34,
-      "totalBrands": 52,
-      "outlets": 66,
-      "totalOutlets": 693
+      "brands": 44,
+      "totalBrands": 190,
+      "listings": 89,
+      "totalListings": 1090
     },
     "camera": "city preset (pitch 56, bearing 28) framing the three, the bottom edge above the legend (pitchedPadding)"
+  },
+  "venueCampus": {
+    "rule": "a listing in a mall shows every building of the mall's checked site (at the owner's request, release 0.2.0)",
+    "module": "js/shell/venue-campus.js",
+    "ownedBy": "the shared shell (citymeter-shell 0.7.8): never edited in one repository",
+    "sites": {
+      "path": "../shoppingcenter/data/venue-sites.json",
+      "from": "CityMETER · Shopping Center",
+      "count": 394,
+      "checked": [
+        "2026-11-06",
+        "2026-12-16"
+      ]
+    },
+    "buildings": "the basemap's OpenStreetMap buildings; CityMETER's own only where OpenStreetMap has none",
+    "heights": "basemap or modelled heights, for the picture: not a measurement",
+    "notDrawn": "a shop's unit inside the mall",
+    "withoutASite": "the building the mall's own point stands in"
   },
   "data": {
     "master": {
       "title": "CityMETER Sport Stores Thailand — Research Master",
       "tab": "02_STORES",
-      "exportSha256": "e006f44c84862a34274d016f6249bcacda6310ee34f4dc11e452c7b0d76189ee",
-      "exportedOn": "2026-12-24",
+      "exportSha256": "25d57092ef0e63b37823b04368493d6c73ddbb59ccd59bfcefeb96d56961e4eb",
+      "exportedOn": "2026-12-25",
       "rows": 1099
     },
     "countRule": {
@@ -78,44 +107,53 @@
       "en": "One count per store or point of sale of the sport brands and retailers in the research list, as the brand, a retailer or a shopping centre publishes it, with a province; listings waiting to be confirmed as a store or a counter are not counted."
     },
     "files": {
-      "data/shops.json": "ae4cf6c7f5d3dfc80907be9129ab2fb2c938bf07f91fc9e218c7d7537e84d946",
-      "data/neighborhoods.geojson": "749e060e4cbc31f4fad27cf0b693c811dba166cfdc3bc9ed877325cdd428bbfb",
-      "data/provinces.geojson": "0a8a515616bc343e7298d7c7172b47c823906bd7a07e3beee4973a2822debe69",
-      "data/venue-buildings.geojson": "a9803eff158d020810af8546772dc99f12562775614ca35e7083ebe261d8bdfa",
-      "data/brand-logos.json": "441c9787fa94d9d0b81616d7eb06fc1b1904bc81a3ce5c74c8fba97024dd8905",
-      "data/venue-logos.json": "cca92a0f51b0cce79bf5e2a31414e4e471b762bbafb9591859ba3ad7686e2e0e"
+      "data/shops.json": "700caf9dab7ff4fdcf41fcd030f136a4cc2d683d3cce76d6b37ab07cf26384d4",
+      "data/neighborhoods.geojson": "9994cc1ba52f749d1e423dc73034ced81eb53e8fbde4f1ba2f8a87ba638e214e",
+      "data/provinces.geojson": "4402ac8a11e804e19785db36f01ec362dee808b31b4ed7727f065a9a6be7cf1c",
+      "data/venue-buildings.geojson": "03f09a7b6d6ec092700958902ba87036487be7c91e188cfe12aac6e7b45fe0ab",
+      "data/brand-logos.json": "b1a617e1261b8d3e24e3a304554d9f1dd2b2c586a7f89696d5688f79d941846b",
+      "data/venue-logos.json": "2b4f69e106f614606a582f8b069e60a338035d9eb6faf08ab7038954de7af01f",
+      "assets/brand-logos.svg": "266c0b32c0e728bb0d476dac1eec4fa50f451c4216d10bab111d062772fcfe1a",
+      "assets/venue-logos.svg": "89922d203ee3db23e58975f56038dec8a7d725f595e9dc7008ee1af41bc8e5c4",
+      "assets/brand-logos-manifest.json": "558f2e4da98a89b54afbfb04c1439c2b539f69eb5f18c349f5a109cce1c47c32"
     },
     "counts": {
       "records": 1099,
-      "listed": 693,
-      "review": {
-        "held": 371,
-        "not_counted": 9,
-        "no_province": 26
-      },
-      "listedPlaced": 468,
+      "listed": 719,
+      "waiting": 380,
+      "withProvince": 1088,
+      "outOfTotals": 9,
+      "placed": 686,
       "placedBy": {
-        "venue": 206,
-        "own": 262
+        "venue": 288,
+        "own": 398
       },
-      "brands": 52,
-      "provinces": 52,
+      "brands": 190,
+      "listedBrands": 53,
+      "provinces": 53,
       "venues": 111,
       "neighbourhoods": 58,
-      "listedInNeighbourhoods": 232,
+      "inNeighbourhoods": 312,
       "segments": {
-        "brand": 303,
-        "multisport": 168,
-        "specialist": 42,
-        "running": 133,
-        "outdoor": 47
+        "brand": 371,
+        "multisport": 324,
+        "specialist": 152,
+        "running": 168,
+        "outdoor": 75
+      },
+      "review": {
+        "held": 371,
+        "not_counted": 9
       }
+    },
+    "sourceLinksWithheld": {
+      "line_id": 5
     },
     "checkedRange": [
       "2026-11-03",
       "2026-11-03"
     ],
-    "exportedOn": "2026-12-24"
+    "exportedOn": "2026-12-25"
   },
   "areaContext": {
     "measure": "population-age-15-59",
@@ -125,18 +163,37 @@
     "en": "People aged 15–59 in the register",
     "rule": "context for the area, never a number of customers; no forecast; one definition per line"
   },
+  "logos": {
+    "brands": {
+      "onPage": 190,
+      "withMark": 149,
+      "ownMark": 126,
+      "markOfAnotherParty": 23,
+      "notShown": {
+        "identity_not_settled": 12,
+        "no_file_in_register": 29
+      },
+      "spriteBytes": 888293
+    },
+    "venues": {
+      "withMark": 64,
+      "of": 111
+    },
+    "rights": "marks belong to their owners; collecting a file is not a trademark licence"
+  },
   "notPublished": [
     "telephone numbers",
     "street addresses",
+    "e-mail addresses",
+    "LINE accounts and personal accounts, also inside a source link (the site is named instead)",
     "personal names",
     "researcher notes",
-    "links into the research workspace",
-    "brand and venue logos (this release)"
+    "links into the research workspace"
   ],
   "limitations": [
     "Listings are source observations (brands' and retailers' own store locators), not field-verified operating sport stores.",
     "Coverage is what the research collected, not a census of every one of the sport stores in Thailand.",
-    "A point is the one the research master selected for the listing from its source, or the reference point of the place the listing stands in — not a surveyed entrance or unit.",
+    "A point is the one the research master selected for the listing from its source, the reference point of the place the listing stands in, or a point the master records without having selected it (drawn as “position not verified”) — never a surveyed entrance or unit.",
     "A province read from the linked venue, the point or the address, when the master records no province label, is marked on the row.",
     "Public access to a listing does not establish a redistribution or commercial reuse right; brand marks belong to their owners.",
     "Do not infer sales, footfall, income or demand from presence."

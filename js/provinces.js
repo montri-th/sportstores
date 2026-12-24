@@ -4,8 +4,8 @@
  * provinces that hold brands get a frame to drill down into).
  *
  * Below PROVINCE_FILL_MAX_ZOOM every province that carries rows is filled with
- * the LDS `count` family (distinct brands per province, all 41 samples by rank,
- * legend switches with it); from there up only the frame outline
+ * the LDS `count` family (distinct brands per province — one brand's outlets when the filters leave one brand, model.js
+ * MEASURES — all 41 samples by rank, legend switches with it); from there up only the frame outline
  * remains until PROVINCE_OUTLINE_MAX_ZOOM, where the neighborhoods carry the
  * reading. The selected province (the จังหวัด filter) keeps a solid selected
  * outline; the others go quiet (outline-only, no fill) — the same focus/quiet
@@ -15,10 +15,10 @@
  * CityMETER · Commercial District publishes them (its metadata keeps the source commit and SHA-256) —
  * frames for context and navigation, never an administrative claim.
  * EVID-05: measured (nonzero), measured_zero (province in the frame set with 0
- * brands in the current filter → lowest fill + zero outline), out_of_scope
+ * brands in the current filter → lowest fill + zero outline, and no label: map-layers.js labelItems), out_of_scope
  * (provinces without rows in the dataset — nothing drawn).
  */
-import {PROVINCES, provinceByName} from './model.js';
+import {MEASURES, PROVINCES, isAdditive, provinceByName} from './model.js';
 import {LANG} from './shell/i18n.js';
 import {buildCountClasses, classify} from './scales.js';
 import {featureBounds, firstLineLayerId} from './map-layers.js';
@@ -35,14 +35,15 @@ function cssVar(name, fallback) {
 }
 
 /**
- * Per-province model: distinct brands and rows per province among `rows`
- * (rows carry the dataset province name; the frame set is the GeoJSON).
+ * Per-province model: distinct brands and rows per province among `rows`, and the value the map reads (`measure`)
+ * (rows carry the dataset province name; the frame set is the GeoJSON). Duplicates and parts of a listed place are not
+ * counted a second time.
  */
-export function buildProvinceModel(rows, geojson) {
+export function buildProvinceModel(rows, geojson, {measure = MEASURES.brands} = {}) {
   const features = geojson?.features || [];
   const byCode = new Map();
   for (const r of rows || []) {
-    const p = provinceByName(r.province);
+    const p = isAdditive(r) ? provinceByName(r.province) : null;
     if (!p) continue;
     const e = byCode.get(p.code) || {brands: new Set(), pos: 0};
     e.brands.add(r.brand); e.pos++;
@@ -52,11 +53,12 @@ export function buildProvinceModel(rows, geojson) {
     const code = f.id || f.properties?.code;
     const meta = PROVINCES.find(p => p.code === code) || {code, th: f.properties?.name || code, en: f.properties?.nameEn || code};
     const e = byCode.get(code);
-    return {id: code, code, name: meta.th, nameEn: meta.en, brands: e ? e.brands.size : 0, pos: e ? e.pos : 0, feature: f};
+    const counts = {brands: e ? e.brands.size : 0, pos: e ? e.pos : 0};
+    return {id: code, code, name: meta.th, nameEn: meta.en, ...counts, value: counts[measure.field], feature: f};
   });
-  const classes = buildCountClasses(provinces.map(p => p.brands));
-  for (const p of provinces) { const c = classify(p.brands, classes); p.state = c.state; p.fill = c.fill; p.ink = c.ink; p.outline = c.outline || null; }
-  return {provinces, classes, zeroCount: provinces.filter(p => p.state === 'measured_zero').length};
+  const classes = buildCountClasses(provinces.map(p => p.value), {unit: measure.unit});
+  for (const p of provinces) { const c = classify(p.value, classes); p.state = c.state; p.fill = c.fill; p.ink = c.ink; p.outline = c.outline || null; }
+  return {provinces, classes, measure, zeroCount: provinces.filter(p => p.state === 'measured_zero').length};
 }
 
 export function installProvinceLayers(map, geojson, {onSelect} = {}) {
@@ -90,15 +92,15 @@ export function installProvinceLayers(map, geojson, {onSelect} = {}) {
     map.on('mouseenter', PROVINCE_LAYERS.fill, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', PROVINCE_LAYERS.fill, () => { map.getCanvas().style.cursor = ''; });
   }
-  let current = {provinces: [], classes: null, zeroCount: 0};
+  let current = {provinces: [], classes: null, measure: MEASURES.brands, zeroCount: 0};
 
   /** rows: the filtered scope WITHOUT the province filter, so every frame keeps its own count; selectedCode: the จังหวัด filter. */
-  function update({rows = [], selectedCode = '', visible = true} = {}) {
-    current = buildProvinceModel(rows, geojson);
+  function update({rows = [], selectedCode = '', visible = true, measure = MEASURES.brands} = {}) {
+    current = buildProvinceModel(rows, geojson, {measure});
     for (const p of current.provinces) { p.selected = p.code === selectedCode; p.quiet = Boolean(selectedCode) && !p.selected; }
     const features = current.provinces.map(p => ({
       type: 'Feature', id: p.code, geometry: p.feature.geometry,
-      properties: {code: p.code, name: p.name, brands: p.brands, pos: p.pos, state: p.state, fill: p.fill, filled: p.quiet ? 0 : 1, quiet: p.quiet ? 1 : 0, selected: p.selected ? 1 : 0},
+      properties: {code: p.code, name: p.name, value: p.value, brands: p.brands, pos: p.pos, state: p.state, fill: p.fill, filled: p.quiet ? 0 : 1, quiet: p.quiet ? 1 : 0, selected: p.selected ? 1 : 0},
     }));
     map.getSource(SOURCE)?.setData({type: 'FeatureCollection', features});
     for (const id of Object.values(PROVINCE_LAYERS)) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');

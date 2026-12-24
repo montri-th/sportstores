@@ -1,9 +1,10 @@
 /**
  * Dataset vocabulary, shared filter and summary helpers.
  *
- * Rows are outlet records of the research master (data/shops.json, scripts/build-data.py): one listing the
- * master records from a source — not a field-verified shopfront. Nothing in this module mutates a row; filters return new arrays and
- * summaries count distinct brands separately from outlet rows.
+ * Rows are listings of the research master (data/shops.json, scripts/build-data.py): one record the master holds from a
+ * source — not a field-verified shopfront. Every listing is shown with its status (release 0.2.0, at the owner's
+ * request). Nothing in this module mutates a row; filters return new arrays, and summaries count distinct brands
+ * separately from listings.
  */
 
 import {SEGMENTS as DATASET_SEGMENTS, SEGMENT_SHORT as DATASET_SEGMENT_SHORT} from './dataset.js';
@@ -42,16 +43,18 @@ export const VENUE_KINDS = Object.freeze({
 });
 
 /**
- * Cohorts. `listed` is the master's own count rule (scripts/dataset.json `listed`, data/shops.json meta.countRule) with a
- * named province — the default of every view. `review` holds the rows the master keeps out of that count (held,
- * duplicate, out of scope, closed, or no province); `all` shows both and is never the default.
+ * Which listings a view reads. `all` — every listing of the register — is the default (at the owner's request). `listed`
+ * passes the master's own count rule (scripts/dataset.json `listed`, data/shops.json meta.countRule); `review` holds the
+ * listings it keeps out of that count, each with its reason; `review:<reason>` is one of those reasons and `noprovince`
+ * the listings the register names no province for.
  */
 export const COHORTS = Object.freeze({
-  listed: 'สาขาที่แหล่งยังระบุ',
-  all: 'ทั้งหมด รวมรายการรอตรวจ',
-  review: 'รายการรอตรวจ',
+  all: 'ทุกรายการในทะเบียนวิจัย',
+  listed: 'ผ่านเกณฑ์นับของชีต',
+  review: 'รอตรวจหรือไม่นับ',
+  noprovince: 'ยังไม่ระบุจังหวัด',
 });
-export const DEFAULT_COHORT = 'listed';
+export const DEFAULT_COHORT = 'all';
 
 /** Why a row is in the review cohort (scripts/build-data.py `review`: the master's own word, read into these kinds). */
 export const REVIEW_REASONS = Object.freeze({
@@ -66,6 +69,33 @@ export const REVIEW_REASONS = Object.freeze({
   partner: 'จุดของพันธมิตร ไม่ใช่หน้าร้าน',
   not_counted: 'ทะเบียนวิจัยยังไม่นับ',
 });
+
+/** The choices of the “which listings” filter for these rows: the four above, then each reason that occurs. */
+export function cohortOptions(rows = []) {
+  const reasons = Object.keys(REVIEW_REASONS).filter(k => k !== 'no_province' && rows.some(r => r.cohort === 'review' && r.review === k));
+  const base = Object.keys(COHORTS).filter(k => k !== 'noprovince' || rows.some(r => !r.province));
+  return [...base, ...reasons.map(k => `review:${k}`)].map(value => ({value, label: cohortLabel(value)}));
+}
+export const cohortLabel = value => COHORTS[value] || (String(value).startsWith('review:') ? REVIEW_REASONS[String(value).slice(7)] : '') || '';
+
+/**
+ * A listing that enters area totals and brand counts. A listing the master marks as a duplicate of another one, or as a
+ * part of a listed place, is shown with that label and stays out of every total: it would count a place twice.
+ */
+export const isAdditive = r => !r?.nonAdditive;
+/** The register records the listing's point without having selected or checked it. */
+export const isUnverified = r => r?.placed === 'unverified';
+
+/**
+ * What an area measure counts (at the owner's request). Brands — and, when the filters leave exactly one brand, that
+ * brand's outlets: a map that says “1” in every province answers nothing. One measure drives the labels, the colours, the
+ * legend, the lists, the charts and the first finding of a view, and each of them says which unit it counts.
+ */
+export const MEASURES = Object.freeze({
+  brands: Object.freeze({id: 'brands', field: 'brands', unit: 'แบรนด์', other: 'pos', otherUnit: 'รายการ', rows: 'รายการ'}),
+  outlets: Object.freeze({id: 'outlets', field: 'pos', unit: 'สาขา', other: 'brands', otherUnit: 'แบรนด์', rows: 'สาขา'}),
+});
+export const measureOf = (rows = []) => (new Set(rows.filter(isAdditive).map(r => r.brand)).size === 1 ? MEASURES.outlets : MEASURES.brands);
 
 /** Evidence of a listing (02_STORES evidence_status). */
 export const EVIDENCE = Object.freeze({
@@ -172,18 +202,18 @@ export const provinceNameFrom = value => (provinceByCode(value) || provinceByNam
 export const hasPoint = r => Number.isFinite(r?.latitude) && Number.isFinite(r?.longitude) &&
   r.latitude >= 5 && r.latitude <= 21 && r.longitude >= 97 && r.longitude <= 106;
 
-/** No closure is confirmed in this round (09_CLOSED_STORES is empty); kept so a later round can carry one. */
+/** The master's source says the shop has closed: the listing stays, with that status. */
 export const isClosed = r => r?.status === 'permanently closed';
 
 /**
- * Shared filter used by map, counters, charts, panel and table. The default cohort `listed` is the master's count
- * rule; `review` and `all` stay selectable.
+ * Shared filter used by map, counters, charts, panel and table. The default shows every listing; the ones that pass the
+ * master's count rule, the ones that wait and each reason are one choice away (COHORTS).
  */
 export function filterRows(rows, f = {}) {
   const q = (f.search || '').trim().toLocaleLowerCase();
-  const cohort = f.cohort || DEFAULT_COHORT;
+  const cohort = f.cohort || DEFAULT_COHORT, reason = cohort.startsWith('review:') ? cohort.slice(7) : '';
   return rows.filter(r => {
-    if (cohort !== 'all' && r.cohort !== cohort) return false;
+    if (reason ? r.cohort !== 'review' || r.review !== reason : cohort === 'noprovince' ? r.province : cohort !== 'all' && r.cohort !== cohort) return false;
     if (f.segment && r.segment !== f.segment) return false;
     if (f.province && r.province !== f.province) return false;
     if (f.channel && r.channel !== f.channel) return false;
@@ -197,8 +227,12 @@ export function filterRows(rows, f = {}) {
   });
 }
 
-/** Counts for the selection: distinct brands, outlet rows, rows with a point, venues and segments. */
-export function summarize(rows, shoppingCenters) {
+/**
+ * Counts for the selection. `records` = every listing shown; `listed` = those that pass the master's count rule. Totals —
+ * `brands`, `pos`, `mapped`, venues and groups — leave out duplicates and parts of a listed place (`apart` of them).
+ */
+export function summarize(all, shoppingCenters) {
+  const rows = all.filter(isAdditive);
   const grouped = new Map();
   for (const r of rows) {
     if (!r.mallId) continue;
@@ -210,7 +244,8 @@ export function summarize(rows, shoppingCenters) {
     return {...c, brands: new Set(rs.map(r => r.brand)).size, pos: rs.length, venue: rs[0].venue, segments: [...new Set(rs.map(r => r.segment))]};
   }).sort((a, b) => b.brands - a.brands || b.pos - a.pos || a.name.localeCompare(b.name));
   const segments = Object.entries(SEGMENTS).map(([id, name]) => ({id, name, count: rows.filter(r => r.segment === id).length})).filter(r => r.count);
-  return {brands: new Set(rows.map(r => r.brand)).size, pos: rows.length, mapped: rows.filter(hasPoint).length, centers, segments};
+  return {brands: new Set(rows.map(r => r.brand)).size, pos: rows.length, mapped: rows.filter(hasPoint).length, centers, segments,
+    records: all.length, listed: all.filter(r => r.cohort === 'listed').length, apart: all.length - rows.length, noProvince: rows.filter(r => !r.province).length};
 }
 
 /** Retained compatibility model: top three venues (the pre-neighbourhood Aha). */
@@ -246,7 +281,19 @@ export const safeURL = value => {
 
 /** Retained for tests and scripted exports; there is no CSV control in the UI. */
 export function toCSV(rows) {
-  const headers = ['id', 'brand', 'brandId', 'name', 'venue', 'mallId', 'province', 'district', 'segment', 'channel', 'cohort', 'status', 'evidence', 'latitude', 'longitude', 'placed', 'geometryRole', 'areaId', 'source', 'checkedOn'];
+  const headers = ['id', 'brand', 'brandId', 'name', 'venue', 'mallId', 'province', 'district', 'segment', 'channel', 'cohort', 'review', 'nonAdditive', 'status', 'evidence', 'latitude', 'longitude', 'placed', 'geometryRole', 'areaId', 'source', 'checkedOn'];
   const quote = v => { const s = v == null ? '' : String(v); return '"' + (/^[=+@\-]/.test(s) ? "'" + s : s).replaceAll('"', '""') + '"'; };
   return '\uFEFF' + [headers, ...rows.map(r => headers.map(h => r[h]))].map(a => a.map(quote).join(',')).join('\r\n');
+}
+
+/**
+ * A district the way an address writes it: เขต in Bangkok, อ. elsewhere (the source's own prefix wins when it gives one). A
+ * name in Latin letters stands as the source writes it, without its prefix.
+ */
+export function districtWords(row = {}) {
+  const source = String(row.district || '').trim(), name = source.replace(/^(?:อำเภอ|อ\.|เขต|A\.|Amphoe\s|Khet\s)\s*/i, '').trim();
+  if (!name) return '';
+  if (!/[ก-ฺเ-๎]/.test(name)) return name;
+  const own = /^เขต/.test(source) ? 'เขต' : /^(?:อำเภอ|อ\.)/.test(source) ? 'อ.' : '';
+  return `${own || (row.province === 'Bangkok' ? 'เขต' : 'อ.')}${name}`;
 }
