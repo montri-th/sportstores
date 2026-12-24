@@ -139,10 +139,12 @@ function featureCenter(feature) {
   ] : [null, null];
 }
 
+/** Totals per neighbourhood. A duplicate or a part of a listed place (`nonAdditive`) is never counted a second time. */
 export function summarizeNeighborhoods(rows, geojson, {includeEmpty = false} = {}) {
   const features = neighborhoodFeatures(geojson);
   const grouped = new Map(features.map(feature => [feature.properties?.id ?? feature.id, []]));
   for (const row of rows) {
+    if (row.nonAdditive) continue;
     const feature = assignNeighborhood(row, geojson);
     if (feature) grouped.get(feature.properties?.id ?? feature.id)?.push(row);
   }

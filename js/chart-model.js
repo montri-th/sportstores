@@ -1,3 +1,4 @@
+import {isAdditive} from './model.js';
 import {summarizeNeighborhoods} from './neighborhoods.js';
 
 const text = value => String(value ?? '').trim();
@@ -10,9 +11,10 @@ const sortAreas = (a, b) => b.brands - a.brands || b.pos - a.pos || a.name.local
  * stay in totalPos but never acquire a neighborhood from a text label.
  * "Exclusive" means observed in one of these defined neighborhoods only;
  * it is not an assertion about the whole market or a brand's other stores.
+ * Duplicates and parts of a listed place are left out of every total here, as on the map.
  */
 export function buildNeighborhoodChartModel(rows = [], neighborhoods, segments = []) {
-  const selected = Array.isArray(rows) ? rows : [];
+  const selected = Array.isArray(rows) ? rows.filter(isAdditive) : [];
   const registry = new Map((Array.isArray(segments) ? segments : []).map(segment => [text(segment.id), text(segment.name || segment.id)]));
   const grouped = summarizeNeighborhoods(selected, neighborhoods);
   const brandAreas = new Map();

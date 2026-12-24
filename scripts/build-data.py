@@ -6,35 +6,56 @@
         --luxury <montri-th/luxurybrands checkout> --read-on YYYY-MM-DD [--out data]
 
 The master (CityMETER Sport Stores Thailand — Research Master, registry research.TH.sport) stays outside the repository: only the fields the page reads are
-published (no telephone numbers, no street addresses, no personal names). What the builder reads from the master is
-declared in scripts/dataset.json, never in code:
+published (no telephone numbers, no street addresses, no personal names, no researcher notes). What the builder reads
+from the master is declared in scripts/dataset.json, never in code.
 
-  listed    the master's own count rule — the rows the default view counts (cohort `listed`), with a province. Every
-            other row stays in the file as the cohort `review`, with the master's own word for why (`reviewFrom`,
-            `reviewWords`), and is never added to the default count. A row the source only announces is not counted.
+Every listing of the master is in the file and on the page (release 0.2.0, at the owner's request: the page shows the
+data as completely as the research register holds it). Honesty is in how a listing is labelled, not in leaving it out:
+
+  listed    the master's own count rule. A row that passes it, names a province and is not closed or only announced has
+            the cohort `listed`; every other row has the cohort `review`, with the master's own word for why
+            (`reviewFrom`, `reviewWords`) read into one of the kinds the page explains. Both are shown by default.
+  nonAdditive  a row the master marks as an alias or a duplicate of another row, or as a part of another listed place
+            (review kinds `duplicate` and `nested`, or a row whose `parent` column names another row of the file). It is
+            shown with that label, and with the row it belongs to when the master names it (`parentId`), but it is not
+            added into an area's total or a brand count: the place would be counted twice.
   segments  the groups of the page, each from values the master records (first match wins).
-  point     which of the master's point statuses may be drawn, by name: `own` (a point the master selected for the
-            listing from its source) and `host` (the point of the place the listing stands in — not a shopfront). A
-            held, conflicting, unresolved, unselected or candidate point is never used, and no raw source coordinate
-            stands in for it.
+  point     every point status of the master is named in one of four lists (a status that is in none stops the build):
+            `own` (a point the master selected for the listing from its source) · `host` (the point of the place the
+            listing stands in — a reference, not a shopfront) · `unverified` (a point the master records without having
+            selected or checked it: a candidate, a point pending validation, a raw source coordinate) · `rejected` (a
+            point the master holds, withholds, quarantines or marks as conflicting: never drawn). A raw source
+            coordinate (`raw`) is read only where the row has no selected coordinate, and only ever as `unverified`.
   venueLinks  owner rule of 2026-11-29 for the demo family: the point of the CityMETER retail venue the listing names,
             when the master confirms the link (by id, never by name) and the venue lies in the row's province — a
             reference point, never the shop's own position or entrance.
 
-Province of a row, in this order, with the basis kept on the row when it is not the label: the master's province label
-(Thai or English) · the province of the CityMETER venue the master links the row to · the province its own drawable
-point lies in · the province its address names (an explicit province name; never a guess from a district or a postcode).
-A row with none of these stays out of the count as `no_province`.
+One pin per listing, in this order: the selected own or host point · else the reference point of the confirmed venue ·
+else the unverified point (`placed: "unverified"`, drawn with the “position not verified” cue). A point is drawn only
+where the row's province says it is: a point in another province is not drawn and is reported (2 km of tolerance at a
+border, since the frames are simplified; an offshore point counts for its own province), and a point more than 5 km
+outside every province (a wrong pin) is not drawn. A row with no point stays in the counts of its province and in the
+table, never a zero of a neighbourhood.
 
-A point is drawn only where the row's province says it is: a point in another province is not used (2 km of tolerance
-at a border, since the frames are simplified; an offshore point counts for its own province). A row with no usable
-point stays in the counts of its province and in the table, never a zero of a neighbourhood. A point more than 5 km
-outside every province (a wrong pin) is not used.
+Province of a row, in this order, with the basis kept on the row when it is not the label: the master's province label
+(Thai or English) · the province of the CityMETER venue the master links the row to · the province its selected own or
+host point lies in · the province its address names outright (an explicit province name; never a guess from a district
+or a postcode). An unverified point never gives a row its province. A row with none stays in the national list and the
+table as “province not stated” and is in no area's total.
+
+Contact data. A link is published only when its own text carries no contact detail: read the way an address bar shows
+it (percent-decoded up to three rounds, Thai digits as ASCII digits, zero-width characters removed), a link that
+carries a telephone number, an e-mail address, a LINE account or page, or an account handle is withheld — the row keeps
+the site's host name (`sourceSite`) and the reason (`sourceWithheld`), never the link. A telephone number or an e-mail
+address written into a name or a label is cut from it, and a floor or unit label keeps only the parts that say a floor,
+a zone or a unit. The build report counts both, by row id and site, and the build stops if a published text still reads
+as a telephone number, an e-mail address or a LINE link.
 
 Frames come from the family, never drawn here: provinces from CityMETER production (montri-th/commercialdistrict
 data/provinces.geojson), neighbourhoods from the central neighbourhood registry outlines published by CityMETER ·
 Commercial District (data/boundaries.geojson + data/neighborhoods.json). Venue buildings come from the Shopping
 Center demo (venue ids) and the Luxury Brands demo (CityMETER Shopping Center ids), OpenStreetMap-derived, ODbL.
+Brand and venue marks are built after this file by scripts/build-brand-logos.py and scripts/build-venue-logos.py.
 """
 import argparse, hashlib, json, math, re, sys
 from collections import Counter, defaultdict
@@ -45,16 +66,19 @@ import openpyxl
 from shapely.geometry import Point, shape
 from shapely.strtree import STRtree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from contact_rule import (EMAIL, LINK_PHONE, LINK_WITHHELD, PHONE, THAI_DIGITS, ZERO_WIDTH, link_contact, link_site, public_url,   # noqa: E402
+                          reads_as_contact)
+
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((Path(__file__).resolve().parent / 'dataset.json').read_text(encoding='utf-8'))
 
 # Venue kinds of the Shopping Center demo (montri-th/shoppingcenter js/model.js GROUPS): the row's channel when it sits in one.
 VENUE_KINDS = {'mall', 'community', 'market', 'hoststore', 'component', 'outlet', 'fuel', 'other'}
 TH_BOX = (97.0, 5.3, 106.0, 20.8)
-# A point the master holds back, in any of its vocabularies, is never drawn.
-HELD_WORDS = ('held', 'hold', 'conflict', 'unresolved', 'not_collected', 'not_selected', 'no_selected', 'unvalidated',
-              'unverified', 'candidate', 'pending', 'rejected', 'review')
-PRIVATE_HOSTS = re.compile(r'(^|\.)(docs|drive|sheets)\.google\.com$|(^|\.)googleusercontent\.com$')
+# Review kinds of a row that is another row's alias or duplicate, or a part of another listed place: shown, never added.
+NON_ADDITIVE = ('duplicate', 'nested')
+POINT_CLASSES = ('own', 'host', 'unverified', 'rejected')
 # The production service's host, written in two pieces so that no file of the repository holds a service address.
 SERVICE_HOST = 'lando' + 'meter.com'
 # A word of the research team's own tooling that some of the master's vocabulary carries: it is left out of what is published.
@@ -127,23 +151,42 @@ def num(v):
     return x if math.isfinite(x) else None
 
 
-def public_url(v):
-    """A source link the page may show: https, and never a link into the research workspace."""
-    s = text(v).split()[0] if text(v) else ''
-    m = re.match(r'^https://([^/?#]+)(/[^?#]*)?', s)
-    if not m or PRIVATE_HOSTS.search(m[1].lower()):
-        return ''
-    if m[1].lower().endswith(SERVICE_HOST) and (m[2] or '').startswith('/api'):   # a service address, not a page
-        return ''
-    return s
+CUTS = Counter()        # texts a telephone number or an e-mail address was cut from, by field
 
 
-PHONE = re.compile(r'(?<!\d)(?:\+66|0)\d{1,2}[\s\-.]?\d{3}[\s\-.]?\d{3,4}(?!\d)')
+def no_phone(v, field=''):
+    """A label without a telephone number or an e-mail address written into it (counted in CUTS by field)."""
+    raw = ZERO_WIDTH.sub('', text(v))
+    ascii_digits = raw.translate(THAI_DIGITS)
+    cut = EMAIL.sub('', PHONE.sub('', LINK_PHONE.sub('', ascii_digits)))
+    if cut != ascii_digits:
+        CUTS[field or 'text'] += 1
+        raw = cut
+    return re.sub(r'\s{2,}', ' ', raw).strip(' -·,/|')
 
 
-def no_phone(v):
-    """A label without a telephone number written into it."""
-    return re.sub(r'\s{2,}', ' ', PHONE.sub('', text(v))).strip(' -·,/|')
+UNIT_ADDRESS = re.compile(r'ที่อยู่|(?<!ห้อง)เลขที่|ถนน|ถ\.|ซอย|หมู่|ตำบล|ต\.|อำเภอ|อ\.|แขวง|เขต|จังหวัด|จ\.|\bRoad\b|\bRd\b|\bSoi\b|\bMoo\b|Sub-?district|\bDistrict\b'
+                          r'|Tel\s*:|\bTel\b|โทร|https?:|www\.|@|(?<!\d)\d{5}(?!\d)|GOOGLE MAPS|Get Directions|OPEN EVERYDAY|สอบถาม|แอดมิน', re.I)
+UNIT_REMARK = re.compile(r'\b(?:per|states?|says|publisher|source|supplier|secondary|primary|mirror|established|incomplete|operator|contact|copy|official|programme|directory|labels?)\b', re.I)
+
+
+def clean_unit(v):
+    """A floor or unit label: the parts that say a floor, a zone or a unit. An address, opening hours, a contact line or
+    a researcher's remark written beside it is left out ('' when nothing else is left)."""
+    whole = [p.strip(' ,') for p in re.split(r'\s*[|;\n]\s*', no_phone(v, 'unitFloor')) if p.strip(' ,')]
+    keep = [p for p in whole if len(p) <= 60 and not UNIT_ADDRESS.search(p) and not UNIT_REMARK.search(p)]
+    out = ' | '.join(keep)
+    if len(out) > 90:
+        out, keep = '', []
+    if len(keep) != len(whole):
+        CUTS['unitFloor:address_or_remark'] += 1
+    return out
+
+
+def vocabulary(v):
+    """One of the master's own vocabulary words; a sentence written into a status column is a note and is not published."""
+    w = public_word(v)
+    return w if len(w) <= 80 and not re.search(r'\s', w) else ''
 
 
 POSTCODE_END = re.compile(r'(?<!\d)[1-9]\d{4}\s*$')
@@ -153,7 +196,7 @@ HOUSE = re.compile(r'(?:^|[\s(])(?:เลขที่\s*|No\.?\s*)?\d{1,4}(?:/\d
 
 def clean_name(v):
     """A listing's name without a telephone number or a street address a source wrote into it ('' when it was only an address)."""
-    s = no_phone(v)
+    s = no_phone(v, 'name')
     head, sep, tail = s.partition(' — ')
     if sep and STREET.search(tail) and re.search(r'\d', tail):         # "Name — street address"
         s = head
@@ -215,24 +258,31 @@ def any_rule(row, rules):
     return any(holds(row, r) for r in rules)
 
 
-def point_kind(row):
-    """`own`, `host` or '' for the master's own point of a row (scripts/dataset.json `point`)."""
-    gs, role = text(row.get('geometry_status')), text(row.get('geometry_role'))
+def point_class(row):
+    """`own`, `host`, `unverified` or `rejected` for the point a row records (scripts/dataset.json `point`); None when
+    the row's status and role are in none of the lists. A role speaks before a status, a refusal before either."""
     p = CONFIG.get('point') or {}
+    gs, role, audit = text(row.get('geometry_status')), text(row.get('geometry_role')), text(row.get(p.get('audit', 'map_audit_status')))
+    starts = lambda v, prefixes: any(v.startswith(x) for x in prefixes or [])
     if p.get('notWhen') and any_rule(row, p['notWhen']):
-        return ''
-    if gs in (p.get('none') or []) or role in (p.get('noneRole') or []):
-        return ''
-    if role in (p.get('hostRole') or []) or gs in (p.get('host') or []):
+        return 'rejected'
+    if audit and audit in (p.get('rejectedAudit') or []):
+        return 'rejected'
+    if role in (p.get('rejectedRole') or []) or gs in (p.get('rejected') or []) or starts(gs, p.get('rejectedPrefix')):
+        return 'rejected'
+    if role in (p.get('unverifiedRole') or []):
+        return 'unverified'
+    if role in (p.get('hostRole') or []):
         return 'host'
-    if gs in (p.get('own') or []) or role in (p.get('ownRole') or []):
+    if role in (p.get('ownRole') or []):
         return 'own'
-    if p.get('strict'):
-        return ''
-    s = f'{gs} {role}'.lower()
-    if not gs or any(w in s for w in HELD_WORDS):
-        return ''
-    return 'host' if 'host' in s else 'own'
+    if gs in (p.get('host') or []):
+        return 'host'
+    if gs in (p.get('own') or []):
+        return 'own'
+    if gs in (p.get('unverified') or []) or starts(gs, p.get('unverifiedPrefix')):
+        return 'unverified'
+    return None
 
 
 def status_words(row):
@@ -509,6 +559,24 @@ def main():
 
     rows, centers, report = [], {}, defaultdict(Counter)
     wrong_pins, province_mismatch, unknown_province_labels = [], [], Counter()
+    unknown_points, rejected_points = Counter(), Counter()
+    links_withheld, link_sites = {why: [] for why in LINK_WITHHELD}, Counter()
+    point_cfg = CONFIG.get('point') or {}
+    raw_cols = point_cfg.get('raw') or []
+    parent_col = CONFIG.get('parent') or ''
+    store_ids = {text(r.get(CONFIG['id']['store'])) for r in stores}
+
+    def public_link(r, column, oid, field):
+        """A link of a row as the page may show it: (link, site, reason). A link whose own text carries a contact detail
+        is withheld: the site's name and the reason stand in its place."""
+        url = public_url(r.get(column))
+        why = link_contact(url) if url else ''
+        if not why:
+            return url, '', ''
+        site = link_site(url)
+        links_withheld[why].append({'id': oid, 'field': field, 'site': site})
+        link_sites[site or '(site not named)'] += 1
+        return '', site, why
 
     def center_for(vid, uuid):
         """A venue record (retail venue id when known, else the production centre id), made once."""
@@ -543,7 +611,7 @@ def main():
     address_cols = CONFIG.get('addressColumns') or ['address']
     abroad = set(CONFIG.get('notThailand') or [])
     seen, masked = set(), 0
-    dropped, basis_count = Counter(), Counter()
+    dropped, basis_count, listed_basis = Counter(), Counter(), Counter()
 
     def master_word(r):
         """The master's own word for why it does not count a row: the first column of the rule that says no."""
@@ -588,27 +656,42 @@ def main():
             named = {sc_rows[i]['provinceCode'] for i in linked_ids(r, CONFIG.get('provinceLinks') or []) if i in sc_rows and sc_rows[i].get('provinceCode') in by_code}
             if len(named) == 1:
                 prov, basis = by_code[named.pop()], 'venue_named'
-        # placement: the master's own point, where the row's province says it is
+        # placement: the point the master records for the row — its selected coordinate, else (never as a selected
+        # point) the source's raw coordinate — where the row's province says it is
         lat, lon = num(r.get('latitude')), num(r.get('longitude'))
+        from_raw = False
+        if (lat is None or lon is None) and raw_cols:
+            lat, lon = num(r.get(raw_cols[0])), num(r.get(raw_cols[1]))
+            from_raw = lat is not None and lon is not None
         gstatus = text(r.get('geometry_status'))
-        placed = point_kind(r) if inside_box(lon, lat) and not outside else ''
-        if placed and (round(lat, 4), round(lon, 4)) in NEVER_POINTS:
-            placed = ''
-            dropped['city_centre_not_a_shop'] += 1
-        if placed:
-            at = province_at(lon, lat)
-            if prov:
-                if not point_in_province(lon, lat, prov['code'], at):
-                    if at == '?':
+        placed, unverified = '', None
+        if lat is not None and lon is not None and not outside:
+            kind = point_class(r)
+            if kind is None:
+                unknown_points[(gstatus, text(r.get('geometry_role')), text(r.get(point_cfg.get('audit', 'map_audit_status'))))] += 1
+            elif kind == 'rejected':
+                rejected_points[vocabulary(gstatus) or ('(a sentence, not published)' if gstatus else '(empty)')] += 1
+            elif not inside_box(lon, lat):
+                dropped['outside_thailand'] += 1
+            elif (round(lat, 4), round(lon, 4)) in NEVER_POINTS:
+                dropped['city_centre_not_a_shop'] += 1
+            else:
+                if from_raw:
+                    kind = 'unverified'           # a raw coordinate is never read as a selected point
+                at = province_at(lon, lat)
+                if kind == 'unverified':
+                    unverified = (lat, lon, at)   # checked against the row's province once every basis has been read
+                elif prov:
+                    if point_in_province(lon, lat, prov['code'], at):
+                        placed = kind
+                    elif at == '?':
                         wrong_pins.append(oid)
                     else:
-                        province_mismatch.append({'id': oid, 'named': prov['code'], 'point': at})
-                    placed = ''
-            elif at == '?':
-                wrong_pins.append(oid)
-                placed = ''
-            else:
-                prov, basis = by_code[at], 'point'
+                        province_mismatch.append({'id': oid, 'named': prov['code'], 'point': at, 'kind': kind})
+                elif at == '?':
+                    wrong_pins.append(oid)
+                else:
+                    prov, basis, placed = by_code[at], 'point', kind
         if not placed:
             lat = lon = None
         if not prov and not outside:
@@ -620,6 +703,18 @@ def main():
         if not placed and venue and venue['externalId'] and venue['latitude'] is not None and prov \
                 and venue['provinceCode'] == prov['code']:
             lat, lon, placed = venue['latitude'], venue['longitude'], 'venue'
+        if unverified and not placed:
+            ulat, ulon, at = unverified
+            if not prov:
+                dropped['unverified_point_of_a_row_without_province'] += 1
+            elif point_in_province(ulon, ulat, prov['code'], at):
+                lat, lon, placed = ulat, ulon, 'unverified'
+            elif at == '?':
+                wrong_pins.append(oid)
+            else:
+                province_mismatch.append({'id': oid, 'named': prov['code'], 'point': at, 'kind': 'unverified'})
+        elif unverified:
+            dropped['unverified_point_beside_a_venue_reference'] += 1
         counted = any_rule(r, CONFIG['listed'])
         closed = is_closed(r) or (any_rule(r, closed_rules) if closed_rules else False)
         status = norm_status(r, closed)
@@ -638,8 +733,14 @@ def main():
         else:
             raw_why = 'no_province'
         why = '' if listed else norm_review(raw_why)
+        # the row this one is an alias, a duplicate or a part of, when the master names it by id
+        parent = text(r.get(parent_col)) if parent_col else ''
+        parent = parent if parent and parent != oid and parent in store_ids else ''
+        # also when the count rule accepts both: a row that names another as its record is the same outlet from a second source
+        non_additive = why in NON_ADDITIVE or bool(parent)
+        basis_count[basis or 'none'] += 1
         if counted:
-            basis_count[basis or 'none'] += 1
+            listed_basis[basis or 'none'] += 1
         area = hood_at(lon, lat) if placed else ''
         seg = segment_of(r)
         if not seg:
@@ -647,7 +748,7 @@ def main():
         fmt = text(r.get('store_format'))
         channel = venue['kind'] if venue else ('department_counter' if 'counter' in fmt.lower() else 'unclassified')
         name = clean_name(r.get('store_name'))
-        brand = text(r.get('brand_name'))
+        brand = no_phone(r.get('brand_name'), 'brand')
         bid = text(r.get(brand_col))
         if PERSON.match(name):
             name, masked = CONFIG['personLabel'], masked + 1
@@ -665,28 +766,42 @@ def main():
             'province': prov['en'] if prov else '', 'provinceFrom': '' if basis == 'label' else basis, 'district': text(r.get('district')),
             'segment': seg, 'channel': channel, 'cohort': 'listed' if listed else 'review', 'review': why,
             'status': status, 'evidence': norm_evidence(r),
-            'sourceType': public_word(r.get('source_type')), 'format': public_word(fmt),
-            'source': public_url(r.get('source_url')), 'statusSource': public_url(r.get('status_source_url')),
+            'sourceType': vocabulary(r.get('source_type')), 'format': no_phone(public_word(fmt), 'format'),
+            'source': '', 'statusSource': '',
             'checkedOn': day(r.get('checked_on')), 'sourceDate': day(r.get('source_date')),
             'latitude': round(lat, 6) if lat is not None else None, 'longitude': round(lon, 6) if lon is not None else None, 'placed': placed,
-            'geometryRole': public_word(r.get('geometry_role')), 'geometryStatus': public_word(gstatus),
-            'coordinateSource': public_url(r.get('coordinate_source_url')),
-            'unitFloor': no_phone(r.get('unit_floor')), 'group': text(r.get('operator_group')), 'areaId': area,
+            'geometryRole': vocabulary(r.get('geometry_role')), 'geometryStatus': vocabulary(gstatus),
+            'coordinateSource': '',
+            'unitFloor': clean_unit(r.get('unit_floor')), 'group': no_phone(r.get('operator_group'), 'group'), 'areaId': area,
         }
-        if row['coordinateSource'] == row['source']:
-            row['coordinateSource'] = ''
-        if row['statusSource'] == row['source']:
-            row['statusSource'] = ''
+        if non_additive:
+            row['nonAdditive'] = True
+        if parent:
+            row['parentId'] = parent
+        raw_links = {f: public_url(r.get(c)) for f, c in (('source', 'source_url'), ('statusSource', 'status_source_url'), ('coordinateSource', 'coordinate_source_url'))}
+        for f, c in (('source', 'source_url'), ('statusSource', 'status_source_url'), ('coordinateSource', 'coordinate_source_url')):
+            if f != 'source' and raw_links[f] == raw_links['source']:
+                continue                                   # the same page as the listing's own source: said once
+            link, site, withheld = public_link(r, c, oid, f)
+            row[f] = link
+            if withheld:
+                row[f + 'Site'], row[f + 'Withheld'] = site, withheld
         rows.append(row)
         report['cohort'][row['cohort']] += 1
+        report['placed'][placed or 'none'] += 1
         report['placed:' + row['cohort']][placed or 'none'] += 1
-        report['geometry:' + (placed or 'none')][public_word(gstatus) or '(empty)'] += 1
+        report['geometry:' + (placed or 'none')][vocabulary(gstatus) or ('(a sentence, not published)' if gstatus else '(empty)')] += 1
+        if non_additive:
+            report['nonAdditive'][why if why in NON_ADDITIVE else 'named_parent'] += 1
         if why:
             report['review'][why] += 1
-            report['reviewRaw'][public_word(raw_why)] += 1
-        report['status:' + row['cohort']][public_word(r.get('operating_status')) or '(empty)'] += 1
+            report['reviewRaw'][vocabulary(raw_why) or ('(a sentence, not published)' if raw_why else '(empty)')] += 1
+        report['status:' + row['cohort']][vocabulary(r.get('operating_status')) or '(empty)'] += 1
         report['evidence'][row['evidence']] += 1
 
+    if unknown_points:
+        sys.exit('The master holds a point status scripts/dataset.json `point` does not name (own, host, unverified or rejected): '
+                 + json.dumps([{'geometry_status': k[0], 'geometry_role': k[1], 'audit': k[2], 'rows': v} for k, v in unknown_points.most_common()], ensure_ascii=False))
     rows.sort(key=lambda x: x['id'])
     # One name per brand id: where the master writes one brand id under more than one name (a head office under the
     # legal name, its branches under the short one), every row reads the name most counted rows carry, so the page
@@ -712,7 +827,7 @@ def main():
 
     # ---- neighbourhoods: the registry outlines that hold at least one placed row ----------------------------------
     holding = Counter(x['areaId'] for x in rows if x['areaId'])
-    listed_holding = Counter(x['areaId'] for x in rows if x['areaId'] and x['cohort'] == 'listed')
+    listed_holding = Counter(x['areaId'] for x in rows if x['areaId'] and not x.get('nonAdditive'))
     hoods = []
     for hid, _, f in hood_shapes:
         if hid not in holding:
@@ -797,38 +912,107 @@ def main():
     }
 
     # ---- brands ---------------------------------------------------------------------------------------------------
+    additive = [x for x in rows if not x.get('nonAdditive')]         # what an area's total and a brand count are made of
     brand_rows = Counter(x['brandId'] for x in rows if x['cohort'] == 'listed')
+    brand_all = Counter(x['brandId'] for x in additive)
     first_name = {}
     for x in rows:
         first_name.setdefault(x['brandId'], x['brand'])
     brands_out = []
     for bid in sorted(first_name):
         b = brands_tab.get(bid, {})
-        brands_out.append({'id': bid, 'name': first_name[bid], 'nameTh': text(b.get('name_th')),
-                           'operatorGroup': text(b.get('operator_group') or b.get('operator_company_name')), 'scope': text(b.get('scope_status')), 'listed': brand_rows.get(bid, 0)})
+        brands_out.append({'id': bid, 'name': first_name[bid], 'nameTh': no_phone(b.get('name_th'), 'brandNameTh'),
+                           'operatorGroup': no_phone(b.get('operator_group') or b.get('operator_company_name'), 'operatorGroup'), 'scope': vocabulary(b.get('scope_status')),
+                           'listed': brand_rows.get(bid, 0), 'listings': brand_all.get(bid, 0)})
 
     listed = [x for x in rows if x['cohort'] == 'listed']
+    with_province = [x for x in rows if x['province']]
+    in_totals = [x for x in additive if x['province']]
     checked = sorted(d for d in (x['checkedOn'] for x in listed) if d)
+    checked_all = sorted(d for d in (x['checkedOn'] for x in rows) if d)
+    withheld_rows = {why: len({e['id'] for e in entries}) for why, entries in links_withheld.items() if entries}
     meta = {
         'dataset': CONFIG['datasetName'], 'datasetTh': CONFIG['nameTh'], 'registryId': CONFIG['registryId'],
-        'productId': CONFIG['datasetKey'], 'asOf': CONFIG.get('asOf') or (checked[-1] if checked else a.read_on), 'readOn': a.read_on,
-        'checkedRange': [checked[0], checked[-1]] if checked else [],
+        'productId': CONFIG['datasetKey'], 'asOf': CONFIG.get('asOf') or (checked_all[-1] if checked_all else a.read_on), 'readOn': a.read_on,
+        'checkedRange': [checked_all[0], checked_all[-1]] if checked_all else [],
         'grain': CONFIG['grain'],
+        'unit': {'th': 'รายการในทะเบียนวิจัย', 'en': 'listing in the research register'},
         'countRule': CONFIG['countRuleEn'], 'countRuleTh': CONFIG['countRuleTh'], 'countUnit': policy.get('count_unit', ''),
         'master': {'title': CONFIG['masterTitle'], 'tab': tabs['stores'],  # no link: the sheet is internal
                    'exportSha256': master_sha, 'exportedOn': a.read_on, 'rows': len(stores)},
+        # both numbers of the headline: every listing of the register, and those that pass its count rule
         'records': len(rows), 'listed': len(listed), 'review': len(rows) - len(listed),
-        'listedPlaced': sum(1 for x in listed if x['placed']),
-        'placedBy': dict(Counter(x['placed'] for x in listed if x['placed'])),
-        'listedBrands': len({x['brandId'] for x in listed}), 'provinces': len({x['province'] for x in listed}),
-        'venues': len(centers_out), 'neighbourhoods': len(hoods), 'listedInNeighbourhoods': sum(1 for x in listed if x['areaId']),
+        'withProvince': len(with_province), 'noProvince': len(rows) - len(with_province),
+        'nonAdditive': len(rows) - len(additive), 'inTotals': len(in_totals),
+        'placed': sum(1 for x in rows if x['placed']), 'placedBy': dict(Counter(x['placed'] for x in rows if x['placed'])),
+        'listedPlaced': sum(1 for x in listed if x['placed']), 'listedPlacedBy': dict(Counter(x['placed'] for x in listed if x['placed'])),
+        'brands': len({x['brandId'] for x in additive}), 'listedBrands': len({x['brandId'] for x in listed}),
+        'provinces': len({x['province'] for x in in_totals}), 'listedProvinces': len({x['province'] for x in listed}),
+        'venues': len(centers_out), 'neighbourhoods': len(hoods), 'inNeighbourhoods': sum(1 for x in additive if x['areaId']),
+        'listedInNeighbourhoods': sum(1 for x in listed if x['areaId']),
+        'sourceLinksWithheld': withheld_rows,
+        'showAll': 'release 0.2.0, at the owner\'s request: every listing of the research register is shown, each with its status',
         'hostRule': 'demo family rule of 2026-11-29: a venue point is a reference, never the shop position',
         'limitations': CONFIG['limitations'],
     }
     data = {'meta': meta, 'rows': rows, 'centers': centers_out, 'brands': brands_out}
 
     out.mkdir(parents=True, exist_ok=True)
+    rep = {
+        'builtOn': a.read_on, 'masterExportSha256': master_sha, 'masterRows': len(stores),
+        'counts': {k: dict(v) for k, v in sorted(report.items())},
+        'headline': {'listings': len(rows), 'passTheCountRule': len(listed), 'withProvince': len(with_province), 'withoutProvince': len(rows) - len(with_province),
+                     'aliasDuplicateOrPart': len(rows) - len(additive), 'inAreaTotals': len(in_totals)},
+        'points': {'byKind': dict(Counter(x['placed'] or 'none' for x in rows)), 'rejectedByTheMaster': dict(rejected_points),
+                   'notUsed': dict(dropped), 'outsideEveryProvince': len(wrong_pins), 'inAnotherProvince': len(province_mismatch)},
+        'segments': dict(Counter(x['segment'] for x in additive)), 'listedSegments': dict(Counter(x['segment'] for x in listed)),
+        'unknownProvinceLabels': dict(unknown_province_labels), 'namesWithheld': masked,
+        'provinceFrom': dict(basis_count), 'listedProvinceFrom': dict(listed_basis), 'pointsNotUsed': dict(dropped), 'sharedOwnPoints': shared_points,
+        'wrongPins': wrong_pins, 'pointInOtherProvince': province_mismatch,
+        'rowsWithoutProvince': sorted(x['id'] for x in rows if not x['province']),
+        # links withheld because their own text carries a contact detail: row ids and sites, never the link
+        'sourceLinksWithheld': {'rows': len({e['id'] for es in links_withheld.values() for e in es}), 'links': sum(len(es) for es in links_withheld.values()),
+                                'byReason': {why: len(es) for why, es in links_withheld.items() if es},
+                                'entries': {why: sorted(es, key=lambda e: (e['id'], e['field'])) for why, es in links_withheld.items() if es},
+                                'bySite': dict(link_sites.most_common())},
+        'textsCut': dict(CUTS),
+        'crosswalk': {'centreToVenue': len(crosswalk), 'conflicts': len(conflicts)},
+        'centers': len(centers_out), 'centersWithPoint': sum(1 for c in centers_out if c['latitude'] is not None),
+        'buildings': {'features': len(buildings), 'venues': building_meta['venues']},
+        'neighbourhoods': {'withRows': len(hoods), 'registry': len(hood_shapes)},
+    }
+    # Nothing that is published may still read as a contact detail: every text of every file is read once more, a link in
+    # the form the address bar shows.
+    # (ids and hashes are not texts: a run of digits inside one is not a number anyone can call)
+    ids = {'id', 'brandId', 'mallId', 'areaId', 'parentId', 'ids', 'externalId', 'uuid', 'mall_ids', 'outlet_ids', 'host_id', 'osm_id', 'citymeter_building_id',
+           'wrongPins', 'rowsWithoutProvince', 'exportSha256', 'masterExportSha256', 'sourceSha256', 'sourceCommit'}
+    for x in rows:
+        for f, v in x.items():
+            if not isinstance(v, str) or not v or f in ids:
+                continue
+            if f in ('source', 'statusSource', 'coordinateSource'):
+                if link_contact(v):
+                    sys.exit(f"{x['id']}: {f} still carries a contact detail")
+            elif reads_as_contact(v):
+                sys.exit(f"{x['id']}: {f} still reads as a {reads_as_contact(v)}")
+
+    def walk(v, where):
+        if isinstance(v, str):
+            if reads_as_contact(v) or (v.startswith('https://') and link_contact(v)):
+                sys.exit(f'{where}: a published text still reads as a contact detail')
+        elif isinstance(v, list):
+            for y in v:
+                walk(y, where)
+        elif isinstance(v, dict):
+            for k, y in v.items():
+                if k not in ids:
+                    walk(y, f'{where}.{k}')
+    walk({'meta': meta, 'centers': centers_out, 'brands': brands_out}, 'shops.json')
+    walk(rep, 'build-report.json')
+    walk([b['properties'] for b in buildings], 'venue-buildings.geojson')
+    walk([h['properties'] for h in hoods], 'neighborhoods.geojson')
     dump(out / 'shops.json', data)
+    dump(out / 'build-report.json', rep)
     dump(out / 'neighborhoods.geojson', {'type': 'FeatureCollection', 'name': 'CityMETER central neighbourhood registry (subset holding rows of this dataset)', 'metadata': hood_meta, 'features': hoods})
     dump(out / 'provinces.geojson', {'type': 'FeatureCollection', 'metadata': {
         'source': prov_src['metadata'].get('source'), 'sourceRepository': 'https://github.com/montri-th/commercialdistrict',
@@ -836,30 +1020,15 @@ def main():
         'retrievedOn': prov_src['metadata'].get('retrievedOn'), 'simplification': prov_src['metadata'].get('simplification') + '; coordinates rounded to 4 decimals here (display only)',
         'limits': prov_src['metadata'].get('limits'), 'features': len(provinces)}, 'features': provinces})
     dump(out / 'venue-buildings.geojson', {'type': 'FeatureCollection', 'metadata': building_meta, 'features': buildings})
-    dump(out / 'brand-logos.json', {'meta': {'asOf': a.read_on, 'version': f'{a.read_on}-r1', 'count': 0,
-                                             'note': 'No brand logo is published in this release; names stand in for logos.'}, 'brands': []})
-    dump(out / 'venue-logos.json', {'meta': {'asOf': a.read_on, 'version': f'{a.read_on}-r1', 'count': 0,
-                                             'note': 'No venue logo is published in this release; names stand in for logos.'}, 'assets': []})
-    rep = {
-        'builtOn': a.read_on, 'masterExportSha256': master_sha, 'masterRows': len(stores),
-        'counts': {k: dict(v) for k, v in sorted(report.items())},
-        'segments': dict(Counter(x['segment'] for x in listed)),
-        'unknownProvinceLabels': dict(unknown_province_labels), 'namesWithheld': masked,
-        'provinceFrom': dict(basis_count), 'pointsNotUsed': dict(dropped), 'sharedOwnPoints': shared_points,
-        'wrongPins': wrong_pins, 'pointInOtherProvince': province_mismatch,
-        'crosswalk': {'centreToVenue': len(crosswalk), 'conflicts': len(conflicts)},
-        'centers': len(centers_out), 'centersWithPoint': sum(1 for c in centers_out if c['latitude'] is not None),
-        'buildings': {'features': len(buildings), 'venues': building_meta['venues']},
-        'neighbourhoods': {'withRows': len(hoods), 'registry': len(hood_shapes)},
-    }
-    dump(out / 'build-report.json', rep)
-    print(json.dumps({'rows': len(rows), 'listed': len(listed), 'review': dict(report['review']), 'placed': meta['placedBy'],
-                      'listedPlaced': meta['listedPlaced'], 'brands': meta['listedBrands'], 'provinces': meta['provinces'],
-                      'centers': len(centers_out), 'hoods': len(hoods), 'inHoods': meta['listedInNeighbourhoods'],
-                      'buildings': len(buildings), 'segments': rep['segments'], 'wrongPins': len(wrong_pins),
-                      'mismatch': len(province_mismatch), 'unknownProv': dict(unknown_province_labels), 'masked': masked,
-                      'provinceFrom': dict(basis_count), 'sharedOwnPoints': shared_points[:4], 'venueIdsUnknown': report['venue'].get('id_not_in_venues', 0)},
-                     ensure_ascii=False))
+    print(json.dumps({'rows': len(rows), 'listed': len(listed), 'withProvince': len(with_province), 'nonAdditive': len(rows) - len(additive),
+                      'review': dict(report['review']), 'placed': meta['placedBy'], 'listedPlaced': meta['listedPlaced'],
+                      'brands': meta['brands'], 'listedBrands': meta['listedBrands'], 'provinces': meta['provinces'],
+                      'centers': len(centers_out), 'hoods': len(hoods), 'inHoods': meta['inNeighbourhoods'],
+                      'buildings': len(buildings), 'wrongPins': len(wrong_pins), 'mismatch': len(province_mismatch),
+                      'rejectedPoints': dict(rejected_points), 'pointsNotUsed': dict(dropped),
+                      'unknownProv': dict(unknown_province_labels), 'masked': masked, 'provinceFrom': dict(basis_count),
+                      'linksWithheld': rep['sourceLinksWithheld']['byReason'], 'textsCut': dict(CUTS),
+                      'venueIdsUnknown': report['venue'].get('id_not_in_venues', 0)}, ensure_ascii=False))
 
 
 def git_head(path):

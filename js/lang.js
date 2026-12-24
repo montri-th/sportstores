@@ -8,6 +8,7 @@
  */
 import {LANG, registerDictionary, registerNames, keepThai, startTranslation} from './shell/i18n.js';
 import DEMO_EN from './lang-en.js';
+import {districtWords} from './model.js';
 
 const THAI = /[ก-ฺเ-๎]/;
 
@@ -27,18 +28,25 @@ if (LANG === 'en') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', note, {once: true}); else note();
 }
 
-/** Register the names the data carries (English page only): provinces and venues with an English name; the rest stay Thai. */
-export function registerDataNames(data, provinces, neighborhoods) {
-  if (LANG !== 'en' || !data) return;
-  registerNames((provinces?.features || []).map(f => [f.properties?.name, f.properties?.nameEn]).filter(([th, en]) => th && en));
-  registerNames((data.centers || []).filter(c => c.nameEn && !THAI.test(c.nameEn)).map(c => [c.name, c.nameEn]));
+/** The names the data carries: those with an English name (provinces, venues), and those that stay Thai. Pure. */
+export function dataNames(data, provinces, neighborhoods) {
+  const english = [...(provinces?.features || []).map(f => [f.properties?.name, f.properties?.nameEn]).filter(([th, en]) => th && en),
+    ...(data.centers || []).filter(c => c.nameEn && !THAI.test(c.nameEn)).map(c => [c.name, c.nameEn])];
   const thai = new Set();
   for (const c of data.centers || []) if (THAI.test(c.name || '') && !(c.nameEn && !THAI.test(c.nameEn))) thai.add(c.name);
   for (const r of data.rows || []) {
-    for (const v of [r.brand, r.name, r.district ? `อ.${r.district.replace(/^อ(?:ำเภอ|\.)\s*/, '')}` : '', r.unitFloor]) if (v && THAI.test(v)) thai.add(v);
+    for (const v of [r.brand, r.name, districtWords(r), r.unitFloor]) if (v && THAI.test(v)) thai.add(v);
   }
   for (const f of neighborhoods?.features || []) {
     for (const v of [f.properties?.name, ...(f.properties?.aliases || [])]) if (v && THAI.test(v)) thai.add(v);
   }
-  keepThai([...thai]);
+  return {english, thai: [...thai]};
+}
+
+/** Register the names the data carries (English page only). */
+export function registerDataNames(data, provinces, neighborhoods) {
+  if (LANG !== 'en' || !data) return;
+  const {english, thai} = dataNames(data, provinces, neighborhoods);
+  registerNames(english);
+  keepThai(thai);
 }
