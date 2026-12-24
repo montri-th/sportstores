@@ -1,0 +1,213 @@
+{
+ "registryId": "research.TH.sport",
+ "datasetKey": "sportStores",
+ "datasetName": "CityMETER Sport Stores Thailand",
+ "nameTh": "ร้านอุปกรณ์กีฬา",
+ "masterTitle": "CityMETER Sport Stores Thailand — Research Master",
+ "tabs": {
+  "stores": "02_STORES",
+  "brands": "01_BRANDS",
+  "venues": "07_SHOPPING_CENTERS"
+ },
+ "id": {
+  "store": "outlet_id",
+  "brand": "brand_id"
+ },
+ "listed": [
+  {
+   "count_level": [
+    "R2",
+    "R3",
+    "R4",
+    "R5"
+   ]
+  }
+ ],
+ "reviewFrom": [
+  "count_level_reason"
+ ],
+ "segments": [
+  {
+   "key": "specialist",
+   "th": "ร้านเฉพาะกีฬา (กอล์ฟ ฟุตบอล แร็กเกต บาสเกตบอล)",
+   "short": "เฉพาะกีฬา",
+   "en": "Single-sport specialists (golf, football, racket, basketball)",
+   "shortEn": "Specialist",
+   "when": [
+    {
+     "segment": [
+      "badminton-specialist-retailer",
+      "badminton_specialist",
+      "basketball specialty retailer",
+      "football specialty multi-brand retailer plus Ari own-label",
+      "golf",
+      "golf-components/fitting-retail",
+      "golf-course-proshop",
+      "golf-equipment/apparel",
+      "golf-multibrand",
+      "golf-new/used-multibrand",
+      "golf-outlet-multibrand",
+      "golf-specialist-retailer",
+      "golf_or_sports_retail",
+      "racket-sports",
+      "racket/team-sport",
+      "racquet_multisport",
+      "racquet_specialist",
+      "sneaker/basketball multi-brand retailer",
+      "sneaker/sports lifestyle multi-brand retailer",
+      "swimwear"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "running",
+   "th": "วิ่งและเทรล",
+   "short": "วิ่ง",
+   "en": "Running and trail",
+   "shortEn": "Running",
+   "when": [
+    {
+     "segment": [
+      "road/trail running specialty multi-brand retailer",
+      "running",
+      "running / football / multisport",
+      "running / multisport",
+      "running / sportstyle",
+      "running / tennis / sportstyle",
+      "running / trail",
+      "running / trail / sportstyle specialist",
+      "running eyewear",
+      "running footwear/gear/wearables retailer",
+      "running premium multi-brand retail concept",
+      "running specialty independent retailer",
+      "running specialty multi-brand retailer",
+      "running specialty multi-brand retailer plus Ari own-label",
+      "running-and-outdoor-specialist-retailer",
+      "running/trail/outdoor multi-brand retailer",
+      "trail / outdoor / sportstyle"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "outdoor",
+   "th": "เอาต์ดอร์",
+   "short": "เอาต์ดอร์",
+   "en": "Outdoor",
+   "shortEn": "Outdoor",
+   "when": [
+    {
+     "segment": [
+      "outdoor / active-travel apparel; source label identity pending",
+      "outdoor sandals / active travel",
+      "outdoor-performance",
+      "outdoor/active-apparel",
+      "outdoor/travel-multibrand"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "multisport",
+   "th": "ร้านกีฬาหลายแบรนด์",
+   "short": "หลายแบรนด์",
+   "en": "Multi-brand sport retailers",
+   "shortEn": "Multi-brand",
+   "when": [
+    {
+     "segment": [
+      "Thai sportswear and multi-sport retailer",
+      "Thai sportswear/team sport retail",
+      "Thai sportswear/team sport retailer",
+      "department-store sports retail format",
+      "multi-sport retailer",
+      "multi-sport retailer with owned product brands",
+      "portfolio_or_retail_discovery",
+      "sports fashion multi-brand retailer"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "brand",
+   "th": "ร้านของแบรนด์กีฬา",
+   "short": "แบรนด์กีฬา",
+   "en": "Sport brands’ own stores",
+   "shortEn": "Brands",
+   "when": [
+    {
+     "segment": [
+      "Thai athletic footwear and sportswear",
+      "activewear_swimwear",
+      "performance / basketball / running",
+      "performance / comfort / sportstyle",
+      "performance / multisport",
+      "performance / sportstyle",
+      "premium_activewear_athleisure",
+      "sport heritage / fashion",
+      "sports eyewear / apparel",
+      "sportstyle / apparel",
+      "sportstyle / performance",
+      "training_yoga_activewear"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "other",
+   "th": "ร้านกีฬาอื่น",
+   "short": "อื่น ๆ",
+   "en": "Other sport stores",
+   "shortEn": "Other",
+   "rest": true
+  }
+ ],
+ "point": {
+  "strict": true,
+  "own": [
+   "source_locator_point_unverified",
+   "provider_point_unverified",
+   "official_store_destination_point_unverified",
+   "publisher_named_map_target_not_entrance_verified"
+  ],
+  "noneRole": [
+   "held_source_point_label_conflict"
+  ],
+  "notWhen": [
+   {
+    "count_level_reason": [
+     "point_held"
+    ]
+   }
+  ]
+ },
+ "venueLinks": [
+  {
+   "id": "common_retail_venue_ids",
+   "status": "common_retail_venue_link_status",
+   "ok": [
+    "named_host_evidence_not_field_verified"
+   ]
+  },
+  {
+   "id": "citymeter_shopping_center_id",
+   "status": "common_retail_venue_link_status",
+   "ok": [
+    "named_host_evidence_not_field_verified"
+   ]
+  }
+ ],
+ "personLabel": "ร้านอุปกรณ์กีฬา (ไม่แสดงชื่อบุคคล)",
+ "grain": "one listing of the research master (02_STORES): a store or point of sale of a sport brand or retailer, as the brand, a retailer or a shopping centre publishes it — not a field-verified shopfront",
+ "countRuleTh": "นับหนึ่งรายการต่อสาขาหรือจุดขายของแบรนด์และร้านกีฬาในรายชื่อวิจัย ตามรายชื่อที่แบรนด์ ผู้ค้าปลีก หรือศูนย์การค้าเผยแพร่ ที่ระบุจังหวัดได้ ไม่รวมรายการที่รอยืนยันว่าเป็นร้านหรือเคาน์เตอร์",
+ "countRuleEn": "One count per store or point of sale of the sport brands and retailers in the research list, as the brand, a retailer or a shopping centre publishes it, with a province; listings waiting to be confirmed as a store or a counter are not counted.",
+ "limitations": [
+  "Listings are source observations (brands' and retailers' own store locators), not field-verified operating sport stores.",
+  "Coverage is what the research collected, not a census of every one of the sport stores in Thailand.",
+  "A point is the one the research master selected for the listing from its source, or the reference point of the place the listing stands in — not a surveyed entrance or unit.",
+  "A province read from the linked venue, the point or the address, when the master records no province label, is marked on the row.",
+  "Public access to a listing does not establish a redistribution or commercial reuse right; brand marks belong to their owners.",
+  "Do not infer sales, footfall, income or demand from presence."
+ ]
+}

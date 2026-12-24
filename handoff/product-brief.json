@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "1.3.0",
+  "documentType": "product-brief",
+  "productId": "citymeter-sport-stores",
+  "productVersion": "0.1.0",
+  "updatedOn": "2026-12-24",
+  "language": "th-TH",
+  "languages": [
+    "th",
+    "en"
+  ],
+  "productName": "CityMETER · Sport Stores",
+  "repository": "https://github.com/montri-th/sportstores",
+  "liveUrl": "https://montri-th.github.io/sportstores/",
+  "citymeterPagesUrl": "https://citymeter.pages.dev/sportstores/",
+  "releaseTag": "20261224-r1",
+  "delivery": {
+    "cacheTag": "?v=20261224-r1"
+  },
+  "shell": {
+    "name": "citymeter-shell",
+    "version": "0.7.7"
+  },
+  "builtFrom": {
+    "repository": "https://github.com/montri-th/opticalshops",
+    "productVersion": "0.1.9",
+    "commit": "e5bc53c002af6dfe8f55495b0e17c021c38ab008",
+    "recipe": "montri-th/CityMETER docs/new-demo/STARTER.md (archetype brand-shops)"
+  },
+  "registry": {
+    "datasetId": "research.TH.sport",
+    "datasetGroup": "Location",
+    "productDatasetId": null,
+    "codecDataset": "sportStores (proposal; production has no dataset of this kind yet)"
+  },
+  "request": "At the owner's request (2026-12-24): a demo web for every dataset that has a research master.",
+  "productStatement": "PRODUCT_STATEMENT.md",
+  "job": "ถ้าจะเปิดร้านอุปกรณ์กีฬาที่นี่ จะอยู่ข้างใคร — see which sport store brands already stand in a neighbourhood or venue before choosing a site",
+  "rowScopes": {
+    "rows": "the focused selection: pins, counters, table",
+    "scopeRows": "filters before any area selection: the first finding's denominator, the choropleth, the charts, exclusive/shared",
+    "cohorts": {
+      "listed": 693,
+      "review": 406,
+      "default": "listed"
+    }
+  },
+  "firstAha": {
+    "rule": "share of distinct brands held by the three registry neighbourhoods with most brands (union, a brand counted once), per selection",
+    "fixtures": {
+      "areas": [
+        "CMN-TH-0001",
+        "CMN-TH-X19C4E42927",
+        "CMN-TH-636BC89A7A"
+      ],
+      "names": [
+        "สยาม",
+        "ราชประสงค์–ชิดลม",
+        "วงแหวนรามอินทรา"
+      ],
+      "brands": 34,
+      "totalBrands": 52,
+      "outlets": 66,
+      "totalOutlets": 693
+    },
+    "camera": "city preset (pitch 56, bearing 28) framing the three, the bottom edge above the legend (pitchedPadding)"
+  },
+  "data": {
+    "master": {
+      "title": "CityMETER Sport Stores Thailand — Research Master",
+      "tab": "02_STORES",
+      "exportSha256": "e006f44c84862a34274d016f6249bcacda6310ee34f4dc11e452c7b0d76189ee",
+      "exportedOn": "2026-12-24",
+      "rows": 1099
+    },
+    "countRule": {
+      "th": "นับหนึ่งรายการต่อสาขาหรือจุดขายของแบรนด์และร้านกีฬาในรายชื่อวิจัย ตามรายชื่อที่แบรนด์ ผู้ค้าปลีก หรือศูนย์การค้าเผยแพร่ ที่ระบุจังหวัดได้ ไม่รวมรายการที่รอยืนยันว่าเป็นร้านหรือเคาน์เตอร์",
+      "en": "One count per store or point of sale of the sport brands and retailers in the research list, as the brand, a retailer or a shopping centre publishes it, with a province; listings waiting to be confirmed as a store or a counter are not counted."
+    },
+    "files": {
+      "data/shops.json": "ae4cf6c7f5d3dfc80907be9129ab2fb2c938bf07f91fc9e218c7d7537e84d946",
+      "data/neighborhoods.geojson": "749e060e4cbc31f4fad27cf0b693c811dba166cfdc3bc9ed877325cdd428bbfb",
+      "data/provinces.geojson": "0a8a515616bc343e7298d7c7172b47c823906bd7a07e3beee4973a2822debe69",
+      "data/venue-buildings.geojson": "a9803eff158d020810af8546772dc99f12562775614ca35e7083ebe261d8bdfa",
+      "data/brand-logos.json": "441c9787fa94d9d0b81616d7eb06fc1b1904bc81a3ce5c74c8fba97024dd8905",
+      "data/venue-logos.json": "cca92a0f51b0cce79bf5e2a31414e4e471b762bbafb9591859ba3ad7686e2e0e"
+    },
+    "counts": {
+      "records": 1099,
+      "listed": 693,
+      "review": {
+        "held": 371,
+        "not_counted": 9,
+        "no_province": 26
+      },
+      "listedPlaced": 468,
+      "placedBy": {
+        "venue": 206,
+        "own": 262
+      },
+      "brands": 52,
+      "provinces": 52,
+      "venues": 111,
+      "neighbourhoods": 58,
+      "listedInNeighbourhoods": 232,
+      "segments": {
+        "brand": 303,
+        "multisport": 168,
+        "specialist": 42,
+        "running": 133,
+        "outdoor": 47
+      }
+    },
+    "checkedRange": [
+      "2026-11-03",
+      "2026-11-03"
+    ],
+    "exportedOn": "2026-12-24"
+  },
+  "areaContext": {
+    "measure": "population-age-15-59",
+    "kind": "pack",
+    "path": "../administrativearea/data/trend/population-pack/<CODE>.json",
+    "th": "คนอายุ 15–59 ปีในทะเบียน",
+    "en": "People aged 15–59 in the register",
+    "rule": "context for the area, never a number of customers; no forecast; one definition per line"
+  },
+  "notPublished": [
+    "telephone numbers",
+    "street addresses",
+    "personal names",
+    "researcher notes",
+    "links into the research workspace",
+    "brand and venue logos (this release)"
+  ],
+  "limitations": [
+    "Listings are source observations (brands' and retailers' own store locators), not field-verified operating sport stores.",
+    "Coverage is what the research collected, not a census of every one of the sport stores in Thailand.",
+    "A point is the one the research master selected for the listing from its source, or the reference point of the place the listing stands in — not a surveyed entrance or unit.",
+    "A province read from the linked venue, the point or the address, when the master records no province label, is marked on the row.",
+    "Public access to a listing does not establish a redistribution or commercial reuse right; brand marks belong to their owners.",
+    "Do not infer sales, footfall, income or demand from presence."
+  ]
+}

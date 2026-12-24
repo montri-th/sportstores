@@ -1,0 +1,84 @@
+{
+ "artifact": "CityMETER Sport Stores — 3D-first, neighbourhood-first map of sport stores in Thailand (the code of CityMETER Sport Stores 0.1.9, itself built from CityMETER Luxury Brands 0.8.4)",
+ "productVersion": "0.1.0",
+ "updatedOn": "2026-12-24",
+ "ldsVersion": "0.9.7",
+ "release": "v0.9.7-owner.1",
+ "revision": "standalone-0.9.7-r1",
+ "colorSetId": "color-srgb-10",
+ "baseDocumentSha256": "d3085cbc0a50195f1cbf0c77b1d77c0d19b84364daf2948eb367348d65432d96",
+ "layoutReference": "https://montri-th.github.io/opticalshops/ and https://montri-th.github.io/luxurybrands/ (the same layout and code family)",
+ "fontRoles": {
+  "body": "Bai Jamjuree 400/600",
+  "thaiHeadings": "IBM Plex Sans Thai Looped 700",
+  "latinHeadings": "Arvo 700",
+  "dataAndMetrics": "JetBrains Mono 400; tabular numerals; normal tracking",
+  "navigation": "Material Symbols Rounded approved nav-7 subset; FILL 0 / wght 300 / GRAD 0 / opsz 24",
+  "pictograms": "Material Symbols Rounded 8-glyph pictogram subset (assets/icons/material-pictogram-300.woff2); FILL 0 / wght 300 / GRAD 0 / opsz 24; test exception to nav-7 approved by the owner 2026-10-22"
+ },
+ "colors": {
+  "applied": "assets/theme.css — foundation pairs, semantic states, map roles (activeLayer, selectedStroke, markerHalo, markerStroke), data states (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft), count classes, basemap-only tokens (--basemap-*) for the generated paper basemap and massing",
+  "analytical": "js/scales.js — LDS 0.9.7 count family, all 41 samples of the approved LUT by rank (the method of CityMETER · Commercial District), scaleVersion 4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980, identical HEX on both themes; numbers on the few mid samples that miss 4.5:1 with both inks sit on a neutral plate",
+  "notDistributed": "full LDS library, other analytical families, Location Intelligence profile scales"
+ },
+ "firstAha": "share of distinct brands held by the three registry neighbourhoods with most brands, computed per selection; the map opens in the 3D city preset framing those three, clear of the legend, with the rest quiet (the fixture of this release is in handoff/product-brief.json firstAha)",
+ "focusAndQuiet": {
+  "rule": "family rule since 2026-10-22: show detail only for the focused part; keep the rest quiet; the first view is 3D with the top-3 areas focused; classy and simplified like an architectural model",
+  "implementation": "app.js focus modes (auto/explicit/none); map-layers.js filled/quiet properties; pins.js context pins; massing.js quiet city tier vs rounded focus tier; camera.js presets; venue-xray.js keeps the venue solid visible on top of the 3D pass; provinces.js frames below zoom 9; quiet neighbourhood labels wait for zoom 13.2"
+ },
+ "geometryAndMetricContract": "one research-master outlet record per row (02_STORES outlet_id); listed vs review cohorts explicit; own / venue / host points and their source roles explicit; distinct brands never summed across areas; a row outside every neighbourhood belongs to none",
+ "accessibility": [
+  "native form labels and disclosure",
+  "visible focus on every control including pins and chart marks",
+  "keyboard pin tour (arrow keys) excluding quiet context pins",
+  "reduced motion respected",
+  "table equivalent for every map view",
+  "empty, map-failure and load-error paths with actions"
+ ],
+ "validation": {
+  "status": "release 0.1.0 verification recorded in handoff/VERIFICATION.md",
+  "scope": "Applied LDS assets, fonts and rendered interfaces. No blanket LDS, CVD, native-device or market-completeness claim."
+ },
+ "layoutContract": {
+  "headerPx": 48,
+  "readingPanelWidth": "min(max(300px, 28%), 440px)",
+  "map": "full remaining viewport below header",
+  "chartTray": "collapsible bottom overlay, 52 px collapsed, 360 px / ≤58% open",
+  "mobilePortrait": "full map, bottom sheet ≤ 64dvh with sticky close, compact Aha card on the map while the sheet is closed"
+ },
+ "mapContract": {
+  "basemap": "generated at runtime by js/map-style.js on https://tiles.openfreemap.org/planet (OpenMapTiles schema) with --basemap-* tokens; no hosted style URL; labels name:th first; no POI/housenumber/boundary labels; sky/fog fade the distance into the paper colour",
+  "layerOrder": "landcover/water → data fill (before waterway) → 2D footprints → roads → massing + host buildings (before water-name) → labels → outlines/pins/logos",
+  "massing": "city tier = native fill-extrusion from the building source-layer in --basemap-massing-quiet (3D only, zoom ≥ 13); focus tier = same tiles decoded, offset outward and corner-rounded so they enclose the original, in --basemap-massing-focus (display-only answer to maplibre-style-spec #1047); OSM twins of host buildings hidden by feature id",
+  "camera": "plan (pitch 0) · city (pitch 56, bearing 28) · model (pitch 60, FOV 14, near-axonometric) for a neighborhood, fitted to fill the frame · eye (pitch 75, FOV 24 = two-point perspective with the horizon kept outside the frame; MapLibre 5.6.2 draws fill-extrusion wrongly once the horizon enters) as the venue-level default, framed on the venue's host building",
+  "choropleth": "count family, all 41 samples by rank among the neighbourhoods on screen, fill-opacity 1 beneath the basemap's first line layer, off at zoom ≥ 14.5, EVID-05 measured / measured_zero / out_of_scope",
+  "pins": "one research-master outlet row per pin; zoom tiers <12 / 12–14 / ≥14; context pins grey and logo-less; screen displacement with leader lines, source coordinates unchanged; below z11 pins stand on their own points while the map moves and are spread apart when it stops; DOM writes only on change and one chrome read per frame (js/frame-geometry.js)",
+  "logos": "≤ 250, only at zoom ≥ 14 and only inside the focus; 57 approved brand logos (chains, boutiques, sunglasses); independent shops show their names",
+  "venues": "source building footprints/parts with explicit height provenance in map.activeLayer; unknown heights use a marked 3 m display slab; visible in plan and 3D",
+  "neighborhoods": "the CityMETER central neighbourhood registry as CityMETER · Commercial District publishes it (58 of 907 hold a placed outlet); draft outlines and names, no English; membership by point-in-polygon at build time (areaId)",
+  "breadcrumb": "ประเทศไทย › จังหวัด › ย่าน › สถานที่; 77 production province codes; venue id = CityMETER retail venue id (SC-/VN-) else CityMETER Shopping Center id; ย่าน of a venue by point-in-polygon; store is the heading, not a crumb",
+  "venueLevel": "only the venue's rows carry detail (blue host, category pins, logos); other venues' buildings fall back to quiet massing and their pins to grey context dots; SCENE.eye lowers massing opacity (city 0.16 / focus 0.62) and buildings standing between the camera and the venue are drawn at 0.14 opacity; the city tier is 0.22 elsewhere and fades to the ground tone by distance from the focus (500 → 2200 m)",
+  "areaLabels": "ink chips (--area-label-* tokens, display font, square area glyph, light count badge) clearly distinct from the white logo boxes; quiet labels at 72% opacity"
+ },
+ "brandIdentity": {
+  "status": "No brand logo is published in this release; brand names stand in for logos on pins, lists and details.",
+  "next": "Logos join only after each file is checked against its source and SHA-256 and its rights are cleared (the method of the sibling demos)."
+ },
+ "chartContract": {
+  "matrix": "table-layout fixed with a colgroup; every cell the same size; caption says size carries no meaning; cell tint = count class"
+ },
+ "copy": "short natural Thai without on-screen caveats: แบรนด์ / สาขา (one point-of-sale record) / สถานที่ / ย่าน; legend symbols on metric tiles",
+ "countryView": "all 77 provinces from the CityMETER production boundaries (via montri-th/commercialdistrict) filled by the 41-sample rank ramp below zoom 9, outlines to zoom 12, labels and the top-20 list in the panel, each a drill-down into the province filter",
+ "venueVisibility": "host extrusion installed before every massing tier (MapLibre depth order = draw order) and drawn again on top by the venue x-ray custom layer (scissored depth clear) — visible and clickable at any pan, pitch or zoom",
+ "venueLogos": {
+  "status": "No venue logo is published in this release; venue names stand in for logos."
+ },
+ "areaContext": {
+  "rule": "One series of the area, read from CityMETER Administrative Area by relative URL and drawn by the shared trend module (js/shell/trend.js, trend.css); headed as the area context, never as customers.",
+  "measure": "population-age-15-59",
+  "heading": {
+   "th": "บริบทของพื้นที่",
+   "en": "Area context"
+  }
+ }
+}
