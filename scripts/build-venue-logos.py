@@ -13,8 +13,8 @@ of the family already published one for the same venue id (its data/venue-logos.
 only — never by a name or a distance. A file is taken only when its bytes equal the SHA-256 that registry records.
 
 Delivery. As the brand marks (scripts/logo_sprite.py): a rendition scaled down uniformly to at most 160 px on its longer
-side — never enlarged, cropped, recoloured or traced — as WebP or PNG, whichever is smaller; a small SVG is carried as it
-is. Renditions stand in one SVG sprite (assets/venue-logos.svg, then -2.svg … when a file would pass 2.4 MB), each on the
+side — never enlarged, recoloured or traced — as WebP or PNG, whichever is smaller; a small SVG is carried as it is, and a
+wide blank margin round a small mark is left out (`shownBox` = the box of the original that is shown). Renditions stand in one SVG sprite (assets/venue-logos.svg, then -2.svg … when a file would pass 2.4 MB), each on the
 plate the Shopping Center registry gives that mark. data/venue-logos.json is the registry AND the manifest: per mark the
 SHA-256 of the original file and of the rendition, the symbol, its sprite file, the plate and the role.
 
@@ -96,7 +96,8 @@ def main():
             symbols[sid] = L.symbol(sid, r, plate)
             rec = {'key': key, 'spriteId': sid, 'file': '', 'sourceSHA256': sha, 'sourceBytes': len(raw),
                    'renditionSHA256': L.sha256(r['bytes']), 'renditionBytes': len(r['bytes']), 'rendition': r['kind'],
-                   'mime': r['mime'], 'width': r['width'], 'height': r['height'], 'background': plate}
+                   'mime': r['mime'], 'width': r['width'], 'height': r['height'], 'background': plate,
+                   **({'shownBox': r['trim'], 'originalWidth': r['originalWidth'], 'originalHeight': r['originalHeight']} if r.get('trim') else {})}
             page, site, why = L.source_page(asset.get('sourcePage'))
             if page:
                 rec['sourcePage'] = page
@@ -134,7 +135,7 @@ def main():
             sys.exit(f"{rec['key']}: the source site still reads as a contact detail")
     n_centers = len(data['centers'])
     meta = {'asOf': a.read_on, 'version': f'{a.read_on}-r1', 'count': len(assets), 'sprites': sprites,
-            'delivery': f'renditions at most {L.MAX_SIDE} px on the longer side (scripts/logo_sprite.py, rule {L.RULE}); never enlarged, cropped, recoloured or traced',
+            'delivery': f'renditions at most {L.MAX_SIDE} px on the longer side (scripts/logo_sprite.py, rule {L.RULE}); never enlarged, recoloured or traced; a wide blank margin round a small mark is left out (shownBox)',
             'registry': f'CityMETER · Shopping Center demo, data/venue-logos.json (montri-th/shoppingcenter@{commit[:7]}), matched by venue id only',
             'masterTab': 'The research master of this demo collects no venue mark.',
             'centersWithLogo': len(centers), 'centers': n_centers, 'roles': dict(sorted(roles.items())),

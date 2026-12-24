@@ -24,11 +24,21 @@ data as completely as the research register holds it). Honesty is in how a listi
             `own` (a point the master selected for the listing from its source) · `host` (the point of the place the
             listing stands in — a reference, not a shopfront) · `unverified` (a point the master records without having
             selected or checked it: a candidate, a point pending validation, a raw source coordinate) · `rejected` (a
-            point the master holds, withholds, quarantines or marks as conflicting: never drawn). A raw source
+            point the master holds, withholds, quarantines or marks as conflicting: never drawn). `thirdParty` names
+            the sites of other people's branch lists: a point read off one, for a listing whose own source is another
+            page, is `unverified` whatever word stands beside it. A raw source
             coordinate (`raw`) is read only where the row has no selected coordinate, and only ever as `unverified`.
   venueLinks  owner rule of 2026-11-29 for the demo family: the point of the CityMETER retail venue the listing names,
             when the master confirms the link (by id, never by name) and the venue lies in the row's province — a
             reference point, never the shop's own position or entrance.
+
+A link whose venue lies in a province that does not touch the province the row names is another place of a like name: it
+is not used and is reported. When the two provinces touch (Bangkok and a mall just over its border), the listing takes the
+province of its mall. A selected point more than 1 km from the confirmed venue contradicts it: the venue's reference
+point is used and the row is reported.
+
+An outlet that another register of the family keeps under the same outlet id stands in the mall that register confirms, when this
+one leaves it open (`sameOutletLinks`): one shop, one mall.
 
 One pin per listing, in this order: the selected own or host point · else the reference point of the confirmed venue ·
 else the unverified point (`placed: "unverified"`, drawn with the “position not verified” cue). A point is drawn only
@@ -38,7 +48,7 @@ outside every province (a wrong pin) is not drawn. A row with no point stays in 
 table, never a zero of a neighbourhood.
 
 Province of a row, in this order, with the basis kept on the row when it is not the label: the master's province label
-(Thai or English) · the province of the CityMETER venue the master links the row to · the province its selected own or
+(Thai or English; see above for a mall just over a border) · the province of the CityMETER venue the master links the row to · the province its selected own or
 host point lies in · the province its address names outright (an explicit province name; never a guess from a district
 or a postcode). An unverified point never gives a row its province. A row with none stays in the national list and the
 table as “province not stated” and is in no area's total.
@@ -95,6 +105,7 @@ PERSON = re.compile(r'^\s*(?:นาย|นางสาว|นาง|น\.ส\.|�
 # A geocoder's centre of Bangkok is not a shop's position, whatever status a row gives it.
 NEVER_POINTS = {(13.7563, 100.5018)}
 BORDER_TOLERANCE_DEG, OFFSHORE_TOLERANCE_DEG = 0.02, 0.25
+FAR_FROM_VENUE_KM = 1            # a mall with its car parks fits well within it
 THAI = 'ก-๙'
 # Spellings of a province that differ from the production name (compared without spaces, dots and hyphens).
 EN_ALIASES = {'krungthepmahanakhon': 'bangkok', 'krungthepmahanakhonbangkok': 'bangkok', 'bkk': 'bangkok', 'ayutthaya': 'phranakhonsiayutthaya',
@@ -261,6 +272,17 @@ def any_rule(row, rules):
 def point_class(row):
     """`own`, `host`, `unverified` or `rejected` for the point a row records (scripts/dataset.json `point`); None when
     the row's status and role are in none of the lists. A role speaks before a status, a refusal before either."""
+    kind = recorded_class(row)
+    third = (CONFIG.get('point') or {}).get('thirdParty') or []
+    if kind == 'own' and third:                 # a point read off somebody else's branch list, for a listing that has its own source
+        host = lambda v: (re.match(r'https?://(?:www\.)?([^/:?#]+)', text(v).lower()) or ['', ''])[1]
+        if host(row.get('coordinate_source_url')) in third and host(row.get('source_url')) not in third:
+            return 'unverified'
+    return kind
+
+
+def recorded_class(row):
+    """The class of a row's point by the master's own words."""
     p = CONFIG.get('point') or {}
     gs, role, audit = text(row.get('geometry_status')), text(row.get('geometry_role')), text(row.get(p.get('audit', 'map_audit_status')))
     starts = lambda v, prefixes: any(v.startswith(x) for x in prefixes or [])
@@ -315,14 +337,22 @@ def norm_status(row, closed):
     return 'source_listed_not_field_verified'
 
 
+# Words of a source kept by somebody other than the shop, its brand, its mall or a regulator: a directory, a mirror, an
+# aggregator, an article. Such a listing is never said to come from an official source.
+SECOND_HAND = re.compile(r'(?<!with_)secondary|independent_publisher|third_party|aggregator|mirror|unverified|needs_primary|tourism_publisher|publisher_salon|trade_or'
+                         r'|interview|parenting|hosted_merchant|neighbour_reference|government_event|government_tourism')
+
+
 def norm_evidence(row):
     """Where the listing comes from (the master's source_type, else its evidence_status), read into the page's kinds."""
     s = (text(row.get('source_type')) or text(row.get('evidence_status'))).lower()
-    if 'registry' in s or 'register' in s or 'licen' in s or 'council' in s or 'government' in s or 'regulator' in s:
+    if SECOND_HAND.search(s):
+        return 'historical_source_listed' if 'historical' in s else 'partner_directory_listed' if 'partner' in s else 'other_source_listed'
+    if 'registry' in s or re.search(r'register(?!ed)', s) or 'licen' in s or 'council' in s or 'government' in s or 'regulator' in s:
         return 'registry_listed'
     if 'association' in s or 'member' in s:
         return 'member_directory_listed'
-    if 'manufacturer' in s or 'dealer' in s or 'stockist' in s:
+    if 'manufacturer' in s or 'dealer' in s or 'stockist' in s or 'distributor' in s:
         return 'manufacturer_stockist_listed'
     if 'mall' in s or 'host' in s or 'landlord' in s:
         return 'host_directory_listed'
@@ -495,6 +525,13 @@ def main():
         d = shape_of[code].distance(Point(lon, lat))
         return d <= (OFFSHORE_TOLERANCE_DEG if at == '?' else BORDER_TOLERANCE_DEG)
 
+    def touching(a, b):
+        """Two provinces share a border (the frames are simplified, so within the border tolerance)."""
+        return a == b or shape_of[a].distance(shape_of[b]) <= BORDER_TOLERANCE_DEG
+
+    def km_between(lat1, lon1, lat2, lon2):
+        return 111.2 * math.hypot(lat1 - lat2, (lon1 - lon2) * math.cos(math.radians(lat1)))
+
     # ---- the central neighbourhood registry (as CityMETER · Commercial District publishes it) ----------------------
     bnd = json.load(open(cd / 'data/boundaries.geojson', encoding='utf-8'))
     hood_rows = {r['id']: r for r in json.load(open(cd / 'data/neighborhoods.json', encoding='utf-8'))['rows']}
@@ -524,6 +561,25 @@ def main():
         {'id': 'common_retail_venue_ids', 'status': 'common_retail_venue_link_status', 'ok': CONFIG.get('venueLinkOk') or []},
         {'id': 'citymeter_shopping_center_id', 'status': 'host_join_method'},
     ]
+
+    unknown_links = Counter()        # link words of rows that hold an id, which scripts/dataset.json neither accepts nor names as unconfirmed
+    link_words = {'confirmed': Counter(), 'notConfirmed': Counter()}
+    reviewed = CONFIG.get('venueLinkReviewed') or ''          # the word of a link the review of the public tenant rosters confirmed
+    linked_by_review = set()
+    primary = links[0]['id'] if len(links) == 1 else 'common_retail_venue_ids'
+    not_confirmed = set(CONFIG.get('venueLinkNotConfirmed') or [])
+
+    def check_link_word(r):
+        """Counts the word beside a row's venue id, and notes one the config does not know: a new word is read by a person first."""
+        link = next((l for l in links if l['id'] == primary), None)
+        if not link or not text(r.get(primary)) or 'ok' not in link:
+            return
+        st = text(r.get(link['status']))
+        link_words['confirmed' if st in link['ok'] else 'notConfirmed'][vocabulary(st) or ('(a sentence, not published)' if st else '(empty)')] += 1
+        if reviewed and st == reviewed and st in link['ok']:
+            linked_by_review.add(text(r.get(id_col)))
+        if st not in link['ok'] and st not in not_confirmed:
+            unknown_links[st or '(empty)'] += 1
 
     def linked_ids(r, links=links):
         """The ids of the venue the master confirms for a row, one per link column ('' when unconfirmed or several)."""
@@ -560,6 +616,8 @@ def main():
     rows, centers, report = [], {}, defaultdict(Counter)
     wrong_pins, province_mismatch, unknown_province_labels = [], [], Counter()
     unknown_points, rejected_points = Counter(), Counter()
+    far_links, label_gave_way, far_points = [], [], []       # a confirmed link and the row's own words or point contradict each other
+    same_outlets, from_sibling = (CONFIG.get('sameOutletLinks') or {}).get('links') or {}, []
     links_withheld, link_sites = {why: [] for why in LINK_WITHHELD}, Counter()
     point_cfg = CONFIG.get('point') or {}
     raw_cols = point_cfg.get('raw') or []
@@ -637,6 +695,7 @@ def main():
         if label and not prov and not outside:
             unknown_province_labels[label] += 1
         # venue: the venue the master confirms for the row, by id (a retail venue id, else a production centre id)
+        check_link_word(r)
         vid = uuid = ''
         for i in linked_ids(r):
             if i in sc_rows:
@@ -647,7 +706,21 @@ def main():
                 uuid = uuid or i
             else:
                 report['venue']['id_not_in_venues'] += 1
+        # an outlet another register of the family keeps under the same outlet id: the mall that register confirms (config `sameOutletLinks`)
+        if not (vid or uuid) and same_outlets.get(oid) in sc_rows:
+            vid = same_outlets[oid]
+            from_sibling.append({'id': oid, 'venue': vid})
         venue = center_for(vid, uuid) if (vid or uuid) else None
+        if venue and prov and venue['provinceCode'] in by_code and venue['provinceCode'] != prov['code']:
+            said = {'id': oid, 'named': prov['code'], 'venue': venue['id'], 'venueProvince': venue['provinceCode']}
+            if touching(prov['code'], venue['provinceCode']):
+                # the mall stands just over the border the source's label names: the listing is where its mall is
+                label_gave_way.append(said)
+                prov, basis = by_code[venue['provinceCode']], 'venue'
+            else:
+                # another place of a like name, in a province that does not touch the listing's own: the link is not used
+                far_links.append(said)
+                venue = None
         if not prov and not outside and venue and venue['provinceCode'] in by_code:
             prov, basis = by_code[venue['provinceCode']], 'venue'
         if not prov and not outside:
@@ -692,6 +765,11 @@ def main():
                     wrong_pins.append(oid)
                 else:
                     prov, basis, placed = by_code[at], 'point', kind
+        if placed and venue and venue['latitude'] is not None and prov and venue['provinceCode'] == prov['code']:
+            away = km_between(lat, lon, venue['latitude'], venue['longitude'])
+            if away > FAR_FROM_VENUE_KM:         # the source's pin and the confirmed mall contradict each other: the mall's reference point stands
+                far_points.append({'id': oid, 'venue': venue['id'], 'km': round(away, 1)})
+                placed = ''
         if not placed:
             lat = lon = None
         if not prov and not outside:
@@ -743,6 +821,11 @@ def main():
             listed_basis[basis or 'none'] += 1
         area = hood_at(lon, lat) if placed else ''
         seg = segment_of(r)
+        # a group that says the setting is not stated gives way to the venue the master confirms (config `segmentFromVenue`)
+        by_kind = CONFIG.get('segmentFromVenue') or {}
+        if venue and seg == by_kind.get('when') and by_kind['kinds'].get(venue['kind']):
+            seg = by_kind['kinds'][venue['kind']]
+            report['segment']['from_the_confirmed_venue'] += 1
         if not seg:
             report['segment']['unmatched'] += 1
         fmt = text(r.get('store_format'))
@@ -799,6 +882,9 @@ def main():
         report['status:' + row['cohort']][vocabulary(r.get('operating_status')) or '(empty)'] += 1
         report['evidence'][row['evidence']] += 1
 
+    if unknown_links:
+        sys.exit('The master holds a venue link word scripts/dataset.json does not know (venueLinks[].ok, or venueLinkNotConfirmed): '
+                 + json.dumps(dict(unknown_links.most_common()), ensure_ascii=False))
     if unknown_points:
         sys.exit('The master holds a point status scripts/dataset.json `point` does not name (own, host, unverified or rejected): '
                  + json.dumps([{'geometry_status': k[0], 'geometry_role': k[1], 'audit': k[2], 'rows': v} for k, v in unknown_points.most_common()], ensure_ascii=False))
@@ -948,7 +1034,8 @@ def main():
         'listedPlaced': sum(1 for x in listed if x['placed']), 'listedPlacedBy': dict(Counter(x['placed'] for x in listed if x['placed'])),
         'brands': len({x['brandId'] for x in additive}), 'listedBrands': len({x['brandId'] for x in listed}),
         'provinces': len({x['province'] for x in in_totals}), 'listedProvinces': len({x['province'] for x in listed}),
-        'venues': len(centers_out), 'neighbourhoods': len(hoods), 'inNeighbourhoods': sum(1 for x in additive if x['areaId']),
+        'venues': len(centers_out), 'inVenues': sum(1 for x in rows if x['mallId']), 'listedInVenues': sum(1 for x in listed if x['mallId']),
+        'inVenuesByReview': sum(1 for x in rows if x['mallId'] and x['id'] in linked_by_review), 'neighbourhoods': len(hoods), 'inNeighbourhoods': sum(1 for x in additive if x['areaId']),
         'listedInNeighbourhoods': sum(1 for x in listed if x['areaId']),
         'sourceLinksWithheld': withheld_rows,
         'showAll': 'release 0.2.0, at the owner\'s request: every listing of the research register is shown, each with its status',
@@ -976,6 +1063,13 @@ def main():
                                 'entries': {why: sorted(es, key=lambda e: (e['id'], e['field'])) for why, es in links_withheld.items() if es},
                                 'bySite': dict(link_sites.most_common())},
         'textsCut': dict(CUTS),
+        # the words the master writes beside a venue id: only the confirmed ones link a listing (scripts/dataset.json `venueLinks`)
+        'venueLinks': {'words': {k: dict(v.most_common()) for k, v in link_words.items()}, 'listings': meta['inVenues'], 'passTheCountRule': meta['listedInVenues'],
+                       'confirmedByTheRosterReview': meta['inVenuesByReview'], 'withoutPointOfTheirOwn': sum(1 for x in rows if x['mallId'] and x['placed'] == 'venue'),
+                       # for the research team: a link into a province that does not touch the listing's own (not used), a province
+                       # label that gave way to the mall's, a point too far from the mall (the mall's reference point is used)
+                       'notUsedInADistantProvince': far_links, 'provinceLabelGaveWay': label_gave_way, 'ownPointFarFromTheVenue': far_points, 'farMeansMoreThanKm': FAR_FROM_VENUE_KM,
+                       'fromTheRegisterThatSharesTheOutlet': from_sibling},
         'crosswalk': {'centreToVenue': len(crosswalk), 'conflicts': len(conflicts)},
         'centers': len(centers_out), 'centersWithPoint': sum(1 for c in centers_out if c['latitude'] is not None),
         'buildings': {'features': len(buildings), 'venues': building_meta['venues']},

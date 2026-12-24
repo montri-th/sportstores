@@ -14,6 +14,18 @@
   "brand": "brand_id"
  },
  "parent": "canonical_outlet_id",
+ "venueLinkReviewed": "candidate_confirmed_by_citymeter_review",
+ "sameOutletLinks": {
+  "register": "CityMETER Apparel Stores Thailand — Research Master",
+  "nameEn": "Apparel",
+  "links": {
+   "OUT-SP-2006820abf344c74fd": "SC-C1197",
+   "OUT-SP-48e96f4c3908ea3999": "SC-C0015",
+   "OUT-SP-7ed3c7c6d242e263ba": "SC-000401",
+   "OUT-SP-902dfd17a334805e2c": "SC-000401",
+   "OUT-SP-97f80178b569e78c9d": "SC-000401"
+  }
+ },
  "listed": [
   {
    "count_level": [
@@ -194,7 +206,8 @@
    "id": "common_retail_venue_ids",
    "status": "common_retail_venue_link_status",
    "ok": [
-    "named_host_evidence_not_field_verified"
+    "named_host_evidence_not_field_verified",
+    "candidate_confirmed_by_citymeter_review"
    ]
   },
   {
@@ -216,7 +229,10 @@
    "brand_primary": "brand",
    "shared_chain_banner": "shared_banner",
    "parent_complex": "parent"
-  }
+  },
+  "pictureShowsContact": [
+   "ac36fc5e4d3986ac565bb460e2c8b813f7687fc3f7b588c692dafa7f095b4757"
+  ]
  },
  "personLabel": "ร้านอุปกรณ์กีฬา (ไม่แสดงชื่อบุคคล)",
  "grain": "one listing of the research master (02_STORES): a store or point of sale of a sport brand or retailer, as the brand, a retailer or a shopping centre publishes it — not a field-verified shopfront",

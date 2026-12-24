@@ -260,7 +260,7 @@ export function renderNeighborhood(profile) {
   const statusText = 'ร่างจากทะเบียน รอยืนยันในพื้นที่';
   const cdLink = `${COMMERCIAL_DISTRICT}?${new URLSearchParams({...(p.provinceCode ? {at: p.provinceCode} : {}), 'f.neighborhood': p.id})}`;
   const rai = Number.isFinite(p.areaM2) ? Math.round(p.areaM2 / 1600) : null;
-  const outside = p.outsideVenues ? `<p class="hint">นอกศูนย์การค้าและสถานที่อื่น ${num(p.outsideVenues)} รายการ</p>` : '';
+  const outside = p.outsideVenues ? `<p class="hint">อีก ${num(p.outsideVenues)} รายการยังไม่ผูกกับศูนย์หรือสถานที่</p>` : '';
   const venues = p.venues.length ? `<section class="panel-section"><div class="section-heading">${heading('venue', 'สถานที่ในย่าน')}<span class="hint">${num(p.venues.length)} แห่ง</span></div>
     <ul class="venue-list">${p.venues.slice(0, 12).map(v => `<li><button type="button" class="venue-row${getVenueLogo({mallId: v.mallId}) ? ' has-logo' : ''}" data-action="select-venue" data-id="${esc(v.mallId)}" data-value="${esc(v.name)}" aria-label="${esc(v.name)} ${num(v.brands)} แบรนด์ ${num(v.pos)} รายการ">
       ${venueLogoMarkup({mallId: v.mallId}, {size: 'sm'})}<span class="venue-name">${esc(v.name)}<small>${esc(v.type || 'สถานที่')}</small></span>

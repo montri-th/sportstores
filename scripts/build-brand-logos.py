@@ -25,9 +25,12 @@ not listed stops the build):
   none         the master holds no file                                          → nothing to show
 A mark that is not the brand's own says so: its role is in the registry and its accessible name says whose mark it is.
 
+A file whose picture shows a telephone number is not used (scripts/dataset.json `logos.pictureShowsContact`, by SHA-256):
+the brand shows its name and the manifest gives the reason.
+
 Delivery. Not the original bytes but a rendition (scripts/logo_sprite.py): the mark scaled down uniformly to at most
-160 px on its longer side — never enlarged, cropped, recoloured or traced — as WebP or PNG, whichever is smaller; a
-small SVG is carried as it is. Renditions stand in SVG sprite files (assets/brand-logos.svg, then
+160 px on its longer side — never enlarged, recoloured or traced — as WebP or PNG, whichever is smaller; a small SVG is
+carried as it is. A wide blank margin round a small mark is left out (`blank_trim`): the manifest names the box shown. Renditions stand in SVG sprite files (assets/brand-logos.svg, then
 assets/brand-logos-2.svg … when one file would pass about 2.4 MB), one <symbol> per file and backing plate.
 assets/brand-logos-manifest.json records, per mark, the SHA-256 of the original and of the rendition;
 data/brand-logos.json is the registry the page reads (js/brand-logos.js).
@@ -196,6 +199,9 @@ def main():
         if sha not in library:
             skipped.append({'id': bid, 'reason': 'file_not_in_library', 'status': status, 'sha256': sha})
             continue
+        if sha in (cfg.get('pictureShowsContact') or []):   # the picture itself shows a telephone number: the brand shows its name
+            skipped.append({'id': bid, 'reason': 'picture_shows_contact', 'status': status, 'sha256': sha})
+            continue
         raw = library[sha].read_bytes()
         if L.sha256(raw) != sha:
             sys.exit(f'{library[sha].name}: the bytes are not the file the name says')
@@ -268,8 +274,10 @@ def main():
                 'registerBrandsWithoutListing': sum(1 for s in skipped if s['reason'] == 'brand_without_listing'),
                 'sourceLinksWithheld': dict(sorted(withheld.items()))}
     plates = Counter(m['plate'] for m in marks)
+    trimmed = len({m['sha'] for m in marks if m['r'].get('trim')})
     rule = (f'Each mark is a rendition of the file the research register records for the brand (SHA-256 checked): scaled down uniformly to at most '
-            f'{L.MAX_SIDE} px on its longer side, never enlarged, cropped, recoloured or traced; WebP or PNG, whichever is smaller; an SVG of at most '
+            f'{L.MAX_SIDE} px on its longer side, never enlarged, recoloured or traced, and shown without the wide blank margin some files keep round a small mark '
+            f'({trimmed} files; the box shown is in the manifest, no pixel of a mark is cut); WebP or PNG, whichever is smaller; an SVG of at most '
             f'{L.SVG_AS_IS:,} bytes is carried as it is. Backing plates: {plates[L.SOFT]} on LDS surface-soft stone {L.SOFT}, {plates[L.WHITE]} on white {L.WHITE}, '
             f'{plates[L.DARK]} on dark {L.DARK}.')
     rights = 'Brand marks remain the property of their owners. Collecting a file and showing it to identify a brand in this demo is not a trademark licence and implies no endorsement.'
@@ -292,7 +300,7 @@ def main():
         e = by_file.setdefault(m['sha'], {'originalSHA256': m['sha'], 'originalBytes': m['raw'], 'originalMime': r['originalMime'], 'originalWidth': r['originalWidth'],
                                            'originalHeight': r['originalHeight'], 'renditionSHA256': L.sha256(r['bytes']), 'renditionBytes': len(r['bytes']),
                                            'renditionMime': r['mime'], 'renditionWidth': r['width'], 'renditionHeight': r['height'], 'rendition': r['kind'],
-                                           'encoding': r['encoding'], 'symbols': [], 'brands': []})
+                                           'encoding': r['encoding'], **({'shownBox': r['trim']} if r.get('trim') else {}), 'symbols': [], 'brands': []})
         if m['symbol'] not in [s['id'] for s in e['symbols']]:
             e['symbols'].append({'id': m['symbol'], 'file': where[m['symbol']], 'background': m['plate'], 'backgroundBasis': m['plateWhy']})
         e['brands'].append({'id': m['id'], 'role': m['role']})

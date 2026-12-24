@@ -363,6 +363,8 @@ html[lang="en"] .venue-name-en { display: none; }
 .store-pin.is-closed .pin-dot { background: var(--surface-card); border: 1px dashed var(--map-marker-stroke); box-shadow: 0 0 0 1.5px var(--map-marker-halo); }
 .store-pin.is-unverified .pin-dot { box-sizing: border-box; background: var(--surface-card); border: 2px solid var(--pin-fill); box-shadow: 0 0 0 1px var(--map-marker-halo); }
 .store-pin.is-selected, .store-pin:hover, .store-pin:focus-visible { z-index: 5; outline: 2px solid var(--interaction-focus-ring); outline-offset: 3px; }
+/* The selected listing stands out on any ground, a mall's coloured campus included: larger, on a plain disc, inside the ring. */
+.store-pin.is-selected:not(.is-context) { width: max(12px, var(--pin-size, 8px)); height: max(12px, var(--pin-size, 8px)); box-shadow: 0 0 0 5px var(--map-marker-halo); outline-width: 3px; outline-offset: 5px; }
 .store-pin-overlay.is-overview .store-pin { --pin-size: 3px; }
 .store-pin-overlay.is-overview .pin-dot { box-shadow: 0 0 0 .5px var(--map-marker-halo); }
 .store-pin-overlay.is-midzoom .store-pin:not(.is-context) { --pin-size: 5px; }

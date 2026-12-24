@@ -167,6 +167,34 @@ test('a point the register has not selected or checked carries the unverified cu
   assert.ok(read('index.html').includes('id="legend-unverified"') && read('js/pins.js').includes("' is-unverified'"));
 });
 
+test('a listing stands in a venue only by a confirmed link, and then nothing about its place is left open', () => {
+  const centers = new Map(data.centers.map(c => [c.id, c])), linked = data.rows.filter(r => r.mallId);
+  assert.equal(linked.length, data.meta.inVenues);
+  assert.equal(linked.filter(r => r.cohort === 'listed').length, data.meta.listedInVenues);
+  assert.deepEqual([report.venueLinks.listings, report.venueLinks.passTheCountRule, report.venueLinks.confirmedByTheRosterReview], [data.meta.inVenues, data.meta.listedInVenues, data.meta.inVenuesByReview]);
+  const accepted = new Set((config.venueLinks || []).flatMap(l => l.ok || []));
+  if (accepted.size) for (const word of Object.keys(report.venueLinks.words.confirmed)) assert.ok(accepted.has(word), `${word}: a word the config accepts`);
+  for (const word of [...accepted]) assert.doesNotMatch(word, /^(candidate|candidate_.*(requires|not_selected|only)|exact_name_candidate|source_supported_candidate|unresolved)$/, `${word}: a candidate links nothing`);
+  const shared = config.sameOutletLinks?.links || {}, taken = report.venueLinks.fromTheRegisterThatSharesTheOutlet;
+  for (const {id, venue} of taken) { assert.equal(venue, shared[id]); assert.equal(data.rows.find(r => r.id === id).mallId, venue, `${id}: the mall the sibling register confirms`); }
+  assert.match(read('DATA_METHOD.md'), new RegExp(`เกิน ${report.venueLinks.farMeansMoreThanKm} กม\\. วาดที่จุดอ้างอิงของศูนย์`), 'the method says where such a listing is drawn');
+  const far = report.venueLinks.farMeansMoreThanKm;
+  for (const r of linked) {
+    const c = centers.get(r.mallId);
+    if (hasPoint(r) && c.latitude !== null) assert.ok(111.2 * Math.hypot(r.latitude - c.latitude, (r.longitude - c.longitude) * Math.cos(c.latitude * Math.PI / 180)) <= far + 0.01, `${r.id}: its pin stands at its mall`);
+    assert.ok(c, `${r.id}: its venue is in the file`);
+    assert.equal(r.venue, c.name, r.id);
+    assert.equal(r.channel, c.kind, `${r.id}: the kind of place is the venue's`);
+    assert.notEqual(r.channel, 'unclassified', r.id);
+    assert.ok(r.province, `${r.id}: a venue gives its listing a province`);
+    if (r.placed === 'venue') assert.deepEqual([r.latitude, r.longitude], [c.latitude, c.longitude].map(v => Math.round(v * 1e6) / 1e6), `${r.id}: on the venue's reference point`);
+    const html = renderStore(buildStoreDetail(r, {rows: linked, all: linked, centers: data.centers}));
+    assert.ok(!html.includes(CHANNELS.unclassified), `${r.id}: a confirmed mall is never read as open`);
+    if (r.placed === 'venue') assert.ok(html.includes(describeGeometry(r).label), `${r.id}: the reference point is worded as one`);
+  }
+  assert.equal(CHANNELS.unclassified, 'ยังไม่ผูกกับศูนย์หรือสถานที่', 'a listing without a confirmed link says that, and no more');
+});
+
 test('a withheld source link shows the site and the reason, never a dead link', () => {
   const html = sourceLink({sourceSite: 'example.org', sourceWithheld: 'telephone'}, 'source', 'หลักฐาน');
   assert.match(html, /example\.org/); assert.match(html, /ชื่อเว็บไซต์ของแหล่งที่ทะเบียนอ้าง/); assert.match(html, /ไม่แสดงลิงก์ เพราะที่อยู่ของหน้านั้นมีข้อมูลติดต่อ/);
@@ -181,6 +209,16 @@ test('the groups of the page: at most six, each with its short label, each named
   for (const k of KEYS) assert.ok(SEGMENT_SHORT[k], `short label of ${k}`);
   const counted = data.rows.filter(isAdditive).reduce((m, r) => m.set(r.segment, (m.get(r.segment) || 0) + 1), new Map());
   assert.deepEqual(Object.fromEntries(counted), report.segments);
+});
+
+test('the change log names this release first, with the listings it holds', () => {
+  const log = read('CHANGELOG.md'), {version} = JSON.parse(read('package.json'));
+  assert.equal(log.match(/^## (\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}$/m)[1], version);
+  assert.ok(log.includes(`${data.meta.records.toLocaleString('en-US')} listings, ${data.meta.listed.toLocaleString('en-US')} pass the count rule`));
+});
+
+test('a source kept by somebody else is never read as the brand\'s own', () => {
+  for (const r of data.rows) if (r.evidence === 'official_source_listed') assert.doesNotMatch(r.sourceType, /^secondary|_secondary$|independent_publisher|third_party|aggregator|mirror|unverified|interview|booking_or_tourism/, `${r.id} ${r.sourceType}`);
 });
 
 test('identity: the dataset module, the page and the data agree', () => {
