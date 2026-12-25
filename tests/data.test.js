@@ -226,7 +226,6 @@ test('identity: the dataset module, the page and the data agree', () => {
   assert.equal((html.match(/data-theme-key="([^"]*)"/) || [])[1], THEME_KEY);
   assert.equal((html.match(/data-name="([^"]*)"/) || [])[1], DATASET.nameEn);
   assert.equal(data.meta.datasetTh, DATASET.nameTh);
-  assert.ok(html.includes(DATASET.repository));
   assert.ok(['pack', 'file'].includes(CONTEXT.kind) && CONTEXT.measure && CONTEXT.th && CONTEXT.en);
 });
 
