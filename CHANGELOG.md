@@ -2,6 +2,10 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.1 — 2026-12-25
+
+- citymeter-shell 0.8.1, at the owner's request: the dataset picker also lists Resident, in Living. Nothing else changes.
+
 ## 0.3.0 — 2026-12-25
 
 - A pin and its 3D building, at the owner's request: a listing that is in no linked mall shows the building its own point stands in; where there is none, the nearest building within 25 m, with the distance, a dashed line on the ground and the words “not confirmed as this one”. The camera frames that building, the pin stands on its roof, and the card says which of the two it is. A listing in a mall shows the whole mall as before.
