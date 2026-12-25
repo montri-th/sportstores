@@ -28,14 +28,14 @@ const NUMBER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 export const num = n => NUMBER.format(n);
 /** Where this dataset's ย่าน come from (shown on the ย่าน panel next to the boundary). */
-const NEIGHBORHOOD_METHOD_URL = `${DATASET.repository}/blob/main/docs/NEIGHBORHOOD_METHOD.md`;
+const methodLink = label => `<a class="source-link" href="DATA_METHOD.md" target="_blank" rel="noopener">${esc(label)}</a>`;
 /** The same neighbourhood in CityMETER · Commercial District (the registry's own demo): the address the CityMETER
  * Pages site rewrites to its own origin when it assembles the demos. */
 const COMMERCIAL_DISTRICT = 'https://montri-th.github.io/commercialdistrict/';
 /** The same venue in CityMETER · Shopping Center (01_VENUES ids only). */
 const SHOPPING_CENTER = 'https://montri-th.github.io/shoppingcenter/';
 const provinceTh = name => provinceByName(name)?.th || name || '';
-const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
+const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' && !/(^|\.)github(usercontent)?\.com$/.test(u.hostname) ? u.href : ''; } catch { return ''; } };
 const SEGMENT_ORDER = Object.keys(SEGMENTS);
 const segIndex = id => Math.max(0, SEGMENT_ORDER.indexOf(id) + 1);
 
@@ -300,7 +300,7 @@ export function renderNeighborhood(profile) {
     <section class="panel-section boundary"><div class="section-heading"><h3>ขอบเขตย่าน</h3><span class="hint">${esc(statusText)}</span></div>
       <p class="subtle">${esc(p.id)}${rai ? ` · ประมาณ ${num(rai)} ไร่` : ''}</p>
       <p class="hint">ย่านจากทะเบียนย่านกลาง CityMETER ไม่ใช่เขตปกครอง</p>
-      <p class="links">${[link(cdLink, 'ดูย่านนี้ใน Commercial District'), link(NEIGHBORHOOD_METHOD_URL, 'ที่มาของขอบเขต')].join(' ')}</p>
+      <p class="links">${[link(cdLink, 'ดูย่านนี้ใน Commercial District'), methodLink('ที่มาของขอบเขต')].join(' ')}</p>
     </section>`;
 }
 

@@ -2,6 +2,10 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.4 — 2026-12-25
+
+- At the owner's request: no link to GitHub on the page or in the documents it opens. Sources kept on GitHub are named in words. No data file changes.
+
 ## 0.3.3 — 2026-12-25
 
 - The 3D scene has the look of its family (`js/look.js` → `js/shell/scene.js`): the opened place opaque and round-cornered among solid neighbours, a modelled height never above what a footprint of that size can have.
