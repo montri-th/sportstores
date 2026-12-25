@@ -33,7 +33,8 @@ export const CHANNELS = Object.freeze({
   fuel: 'ในสถานีบริการ',
   other: 'ในสถานที่อื่น',
   department_counter: 'เคาน์เตอร์ในห้าง',
-  unclassified: 'แหล่งไม่ระบุสถานที่ตั้ง',
+  // Said of every row without a confirmed venue: the source may name a place that nobody has matched yet, or none.
+  unclassified: 'ยังไม่ผูกกับศูนย์หรือสถานที่',
 });
 
 /** Venue kinds (centers[].kind) for the venue panel. */
@@ -99,7 +100,7 @@ export const measureOf = (rows = []) => (new Set(rows.filter(isAdditive).map(r =
 
 /** Evidence of a listing (02_STORES evidence_status). */
 export const EVIDENCE = Object.freeze({
-  official_source_listed: 'แหล่งทางการของร้าน',
+  official_source_listed: 'แหล่งทางการของแบรนด์หรือผู้ให้บริการ',
   registry_listed: 'ทะเบียนของหน่วยงานกำกับ',
   member_directory_listed: 'ทำเนียบสมาชิกของสมาคม',
   manufacturer_stockist_listed: 'รายชื่อตัวแทนของผู้ผลิต',

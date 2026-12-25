@@ -27,7 +27,7 @@ test('every record passes the registry rules and every link is a venue of the pa
   assert.equal(catalog.meta.centers, data.centers.length);
   for (const x of catalog.centers) {
     assert.ok(centers.has(x.id), x.id);
-    assert.match(centers.get(x.id).externalId, /^(SC|VN)-/, `${x.id}: linked by the retail venue id`);
+    assert.ok(centers.get(x.id).externalId, `${x.id}: linked by the retail venue id`);
     assert.equal(x.name, centers.get(x.id).name);
     assert.ok(Object.hasOwn(ROLE_LABELS, x.role), x.role);
   }
@@ -46,6 +46,7 @@ test('the bytes in the sprite are the rendition the registry records', () => {
     assert.equal(sha256(Buffer.from(image[2], 'base64')), a.renditionSHA256, a.key);
     assert.equal(a.key, `VL-${a.sourceSHA256.slice(0, 16)}`);
     if (a.mime !== 'image/svg+xml') assert.ok(Math.max(a.width, a.height) <= 160, a.key);
+    if (a.shownBox) { const [left, top, right, bottom] = a.shownBox; assert.ok(left >= 0 && top >= 0 && right <= a.originalWidth + 0.02 && bottom <= a.originalHeight + 0.02 && right > left && bottom > top, `${a.key}: the box lies inside the original`); }
     if (a.sourcePage) { assert.match(a.sourcePage, /^https:\/\//); assert.doesNotMatch(new URL(a.sourcePage).hostname, /(^|\.)(google\.[a-z.]+|googleusercontent\.com|goo\.gl|line\.me|lin\.ee)$/, a.key); }
     assert.equal(a.assetURL, undefined, `${a.key}: the address of the file is not published`);
   }

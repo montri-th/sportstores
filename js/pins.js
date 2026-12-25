@@ -75,9 +75,12 @@ export function separatePins(points, bounds, spacing = 8, {minSpacing = 0.5, max
 /**
  * Optional logo labels. Each canonical brand gets a turn before repeated
  * branches; a label is accepted only when it clears every other mark, UI
- * obstacle and accepted label. Returns Map<id, {x, y, width, height, box}>.
+ * obstacle and accepted label. The selected listing goes first; when the pins
+ * round it leave no room (dozens of shops on one mall's reference point) its
+ * label may stand up to `selectedReach` px away, above first.
+ * Returns Map<id, {x, y, width, height, box}>.
  */
-export function placeBrandLogos(points, bounds, {limit = MAX_LOGOS, width = 60, height = 30, maxOffset = 64, selectedId = '', areaFraction = 0.12} = {}) {
+export function placeBrandLogos(points, bounds, {limit = MAX_LOGOS, width = 60, height = 30, maxOffset = 64, selectedId = '', selectedReach = 0, areaFraction = 0.12} = {}) {
   const result = new Map(), labels = [];
   const cx = (bounds.left + bounds.right) / 2, cy = (bounds.top + bounds.bottom) / 2;
   const budget = Math.min(MAX_LOGOS, Math.max(0, limit), Math.floor(((bounds.right - bounds.left) * (bounds.bottom - bounds.top) * areaFraction) / (width * height)));
@@ -85,12 +88,13 @@ export function placeBrandLogos(points, bounds, {limit = MAX_LOGOS, width = 60, 
     Number(b.id === selectedId) - Number(a.id === selectedId) ||
     ((a.anchorX - cx) ** 2 + (a.anchorY - cy) ** 2) - ((b.anchorX - cx) ** 2 + (b.anchorY - cy) ** 2) ||
     a.id.localeCompare(b.id));
-  const offsets = [[0, -height / 2 - 8], [0, height / 2 + 8], [width / 2 + 8, 0], [-width / 2 - 8, 0], [width / 2 + 8, -height / 2 - 8], [-width / 2 - 8, -height / 2 - 8], [width / 2 + 8, height / 2 + 8], [-width / 2 - 8, height / 2 + 8], [0, -height - 14], [0, height + 14]];
-  const tryPlace = p => {
+  const around = gap => { const w = width / 2 + gap, h = height / 2 + gap; return [[0, -h], [0, h], [w, 0], [-w, 0], [w, -h], [-w, -h], [w, h], [-w, h], [0, -height - gap - 6], [0, height + gap + 6]]; };
+  const offsets = around(8);
+  const tryPlace = (p, places = offsets, reach = maxOffset) => {
     if (result.size >= budget) return false;
     const labelHeight = p.logoRatio ? Math.min(height, Math.max(18, width / p.logoRatio)) : height;
-    for (const [dx, dy] of offsets) {
-      if (Math.hypot(dx, dy) > maxOffset) continue;
+    for (const [dx, dy] of places) {
+      if (Math.hypot(dx, dy) > reach) continue;
       const x = p.anchorX + dx, y = p.anchorY + dy;
       const box = {left: x - width / 2, right: x + width / 2, top: y - labelHeight / 2, bottom: y + labelHeight / 2};
       if (box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom ||
@@ -102,7 +106,13 @@ export function placeBrandLogos(points, bounds, {limit = MAX_LOGOS, width = 60, 
     }
     return false;
   };
-  const seen = new Set();
+  const seen = new Set(), chosen = selectedReach > 0 && candidates.find(p => p.id === selectedId);
+  if (chosen) {
+    const outward = [];
+    for (let r = height; r <= selectedReach; r += 8) for (const [ux, uy] of [[0, -1], [0, 1], [1, 0], [-1, 0], [0.7, -0.7], [-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7]]) outward.push([ux * r, uy * r]);
+    // clear of its own ring, which is wider than a pin's
+    if (tryPlace(chosen, around(16), selectedReach) || tryPlace(chosen, outward, selectedReach)) seen.add(chosen.brandKey);
+  }
   for (const p of candidates) { if (seen.has(p.brandKey)) continue; if (tryPlace(p)) seen.add(p.brandKey); }
   for (const p of candidates) if (!result.has(p.id)) tryPlace(p);
   return result;
@@ -124,7 +134,8 @@ export function installStorePins(map, container, {onSelect, onLayout, reservedBo
   const leader = document.createElementNS('http://www.w3.org/2000/svg', 'line');
   const anchor = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
   anchor.setAttribute('r', '3');
-  svg.append(leader, anchor);
+  const labelLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');      // from the selected pin to its label, when that stands apart
+  svg.append(leader, anchor, labelLine);
   overlay.append(svg);
   container.append(overlay);
 
@@ -173,7 +184,7 @@ export function installStorePins(map, container, {onSelect, onLayout, reservedBo
       catch { placed = projected.map(p => ({...p, anchorX: p.x, anchorY: p.y, spacing: 1})); }
     }
     const labelBounds = {...bounds, exclusions: blockers};
-    const labels = zoom >= LOGO_MIN_ZOOM ? placeBrandLogos(placed, labelBounds, {selectedId, width: zoom >= 15 ? 68 : 60, height: zoom >= 15 ? 34 : 30}) : new Map();
+    const labels = zoom >= LOGO_MIN_ZOOM ? placeBrandLogos(placed, labelBounds, {selectedId, selectedReach: 180, width: zoom >= 15 ? 68 : 60, height: zoom >= 15 ? 34 : 30}) : new Map();
     const ids = placed.filter(p => !p.entry.context).map(p => p.id);
     if (!ids.includes(activeId)) activeId = ids[0] || '';
     const withLogo = new Set();
@@ -207,6 +218,11 @@ export function installStorePins(map, container, {onSelect, onLayout, reservedBo
       for (const [k, v] of Object.entries({x1: focus.anchorX, y1: focus.anchorY, x2: focus.x, y2: focus.y})) leader.setAttribute(k, v);
       anchor.setAttribute('cx', focus.anchorX);
       anchor.setAttribute('cy', focus.anchorY);
+      // the label's nearest point; a line only when the label does not already stand beside its pin
+      const b = labels.get(focus.id)?.box, to = b && {x: Math.min(b.right, Math.max(b.left, focus.x)), y: Math.min(b.bottom, Math.max(b.top, focus.y))};
+      const apart = Boolean(to) && Math.hypot(to.x - focus.x, to.y - focus.y) > 16;
+      labelLine.style.display = apart ? '' : 'none';
+      if (apart) for (const [k, v] of Object.entries({x1: focus.x, y1: focus.y, x2: to.x, y2: to.y})) labelLine.setAttribute(k, v);
     }
     const focusCount = placed.filter(p => !p.entry.context).length;
     const data = {visiblePins: String(focusCount), contextPins: String(placed.length - focusCount), visibleLogos: String(labels.size), logoLimit: String(MAX_LOGOS)};

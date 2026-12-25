@@ -119,3 +119,14 @@ test('area budgets and missing logo assets never remove POS identities',()=>{
  assert.equal(separatePins([],desktop).length,0);
  assert.throws(()=>separatePins(repeated(2,50,50),{left:0,right:100,top:0,bottom:100},8,{maxOffset:0,minSpacing:.5}),/too small for individual pins/);
 });
+
+test('the selected listing gets its label even inside a crowd on one point: further out, clear of every pin',()=>{
+ const crowd=Array.from({length:49},(_,i)=>({id:`c${i}`,brandKey:`b${i}`,x:400+(i%7-3)*9,y:300+(Math.floor(i/7)-3)*9,anchorX:400,anchorY:300,spacing:9,logoRatio:2}));
+ const bounds={left:0,top:0,right:800,bottom:600},options={areaFraction:1,maxOffset:30,selectedId:'c24'};
+ assert.equal(placeBrandLogos(crowd,bounds,options).has('c24'),false,'no room beside the pin');
+ const label=placeBrandLogos(crowd,bounds,{...options,selectedReach:180}).get('c24');
+ assert.ok(label,'the selected one is labelled');
+ assert.ok(Math.hypot(label.x-400,label.y-300)<=180);
+ for(const p of crowd) if(p.id!=='c24') assert.ok(label.box.right<p.x-4||label.box.left>p.x+4||label.box.bottom<p.y-4||label.box.top>p.y+4,`clear of ${p.id}`);
+ assert.ok(label.y<300,'above first');
+});

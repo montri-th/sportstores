@@ -63,12 +63,28 @@ test('the bytes in the sprite are the rendition the manifest records of the file
     assert.equal(bytes.length, input.renditionBytes);
     if (input.rendition === 'original') assert.equal(b.renditionSHA256, b.sourceSHA256, `${b.id}: carried as it is`);
     if (b.mime !== 'image/svg+xml') assert.ok(Math.max(b.width, b.height) <= 160, `${b.id}: at most 160 px`);
-    if (b.mime !== 'image/svg+xml' && input.originalMime !== 'image/svg+xml') {
-      assert.ok(b.width <= input.originalWidth && b.height <= input.originalHeight, `${b.id}: never enlarged`);
-      assert.ok(Math.abs(b.width / b.height - input.originalWidth / input.originalHeight) <= input.originalWidth / input.originalHeight * (1.5 / Math.min(b.width, b.height)), `${b.id}: same proportions`);
-    }
+    const [left, top, right, bottom] = input.shownBox || [0, 0, input.originalWidth, input.originalHeight], shown = {width: right - left, height: bottom - top};
+    assert.ok(left >= 0 && top >= 0 && right <= input.originalWidth + 0.02 && bottom <= input.originalHeight + 0.02, `${b.id}: what is shown lies inside the original`);
+    if (b.mime !== 'image/svg+xml' && input.originalMime !== 'image/svg+xml') assert.ok(b.width <= shown.width && b.height <= shown.height, `${b.id}: never enlarged`);
+    if (b.mime !== 'image/svg+xml') assert.ok(Math.abs(b.width / b.height - shown.width / shown.height) <= shown.width / shown.height * (1.5 / Math.min(b.width, b.height)), `${b.id}: same proportions`);
+    const seen = body.match(/viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)" preserveAspectRatio="xMidYMid meet" overflow="hidden"><image x="0" y="0" width="([\d.]+)" height="([\d.]+)"/).slice(1).map(Number);
+    if (input.shownBox && input.rendition === 'original') assert.deepEqual(seen, [left, top, b.width, b.height, input.originalWidth, input.originalHeight], `${b.id}: a vector keeps every byte and is seen through the box`);
+    else assert.deepEqual(seen, [0, 0, b.width, b.height, b.width, b.height], `${b.id}: the whole rendition is seen`);
     if (b.mime === 'image/svg+xml') assert.doesNotMatch(bytes.toString('utf8'), /<script|<foreignObject|(?:href|src)\s*=\s*["']https?:/i, `${b.id}: an SVG that reaches for nothing`);
     assert.match(body, new RegExp(`<rect width="320" height="160" fill="${b.background}"/>`), `${b.id}: its plate`);
+  }
+});
+
+test('a margin is left out only when it is wide, and the manifest says so', () => {
+  const fit = (w, h) => Math.min(296 / w, 136 / h);      // the frame of a symbol
+  for (const x of manifest.inputs.filter(input => input.shownBox)) {
+    const [left, top, right, bottom] = x.shownBox;
+    assert.ok(right > left && bottom > top, x.originalSHA256);
+    assert.ok(fit(right - left, bottom - top) >= 1.45 * fit(x.originalWidth, x.originalHeight), `${x.originalSHA256}: the mark stands at least half as large again`);
+  }
+  for (const x of manifest.notShown.filter(entry => entry.reason === 'picture_shows_contact')) {
+    assert.ok(json('scripts/dataset.json').logos.pictureShowsContact.includes(x.sha256), x.id);
+    assert.ok(!manifest.inputs.some(input => input.originalSHA256 === x.sha256), `${x.id}: a picture with a telephone number is in no published file`);
   }
 });
 

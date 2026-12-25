@@ -1,15 +1,16 @@
 """Renditions of logo files and the SVG sprites that carry them (used by build-brand-logos.py and build-venue-logos.py).
 
 A mark is delivered as a rendition, never as a new drawing: the original scaled down uniformly until its longer side is
-at most MAX_SIDE pixels — never enlarged, cropped, recoloured or traced — and stored as WebP or PNG, whichever is
-smaller. A small SVG original (at most SVG_AS_IS bytes, with nothing a browser would have to fetch) is carried as it
-is; a larger one is drawn once at MAX_SIDE by CairoSVG. An original that is already small and already smaller than any
-rendition of it is carried as it is too. Every symbol puts the mark on a backing plate (see `backing`).
+at most MAX_SIDE pixels — never enlarged, recoloured or traced — and stored as WebP or PNG, whichever is smaller. A small
+SVG original (at most SVG_AS_IS bytes, with nothing a browser would have to fetch) is carried as it is; a larger one is
+drawn once at MAX_SIDE by CairoSVG. An original that is already small and already smaller than any rendition of it is
+carried as it is too. One thing is left out: the wide blank margin some files keep round a small mark (see
+`blank_trim`); no pixel of the mark goes with it. Every symbol puts the mark on a backing plate (see `backing`).
 """
 import base64, hashlib, io, re, struct
 from xml.etree import ElementTree as ET
 
-from PIL import Image, ImageCms, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageCms, ImageFilter, ImageOps
 
 from contact_rule import link_contact, link_site, public_url
 
@@ -21,7 +22,7 @@ LOSSLESS_CEILING = 12_000        # a lossless rendition above this is a photogra
 SOFT, WHITE, DARK = '#E5E9E6', '#FFFFFF', '#182327'
 MIME = {'png': 'image/png', 'jpeg': 'image/jpeg', 'gif': 'image/gif', 'webp': 'image/webp', 'svg': 'image/svg+xml'}
 EMBEDDABLE = {'image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'}
-Image.MAX_IMAGE_PIXELS = 60_000_000
+Image.MAX_IMAGE_PIXELS = 160_000_000          # Pillow stops at twice this; the largest file of the research register has 122 million pixels
 
 
 def sha256(data):
@@ -124,6 +125,43 @@ def load_raster(data):
     return im.convert('RGBA' if alpha else 'RGB')
 
 
+FRAME = (296, 136)               # the box a symbol fits its mark into (see `symbol`)
+TRIM_GAIN = 1.5                  # a blank margin is left out only when the mark then stands at least this many times larger
+
+
+def blank_trim(im):
+    """The box (left, top, right, bottom) of the visible mark when the picture is a small mark inside a wide blank margin,
+    else None. Blank = transparent, or one even white or near-black all round the edge; a margin in a colour is part of
+    the mark and stays. A little of the margin stays round the mark, so its own edge is whole."""
+    w, h = im.size
+    if min(w, h) < 8:
+        return None
+    ring = Image.new('L', (w, h), 255)
+    ring.paste(0, (1, 1, w - 1, h - 1))
+    if im.mode == 'RGBA' and im.getchannel('A').getextrema()[0] < 250:
+        alpha = im.getchannel('A')
+        if Image.composite(alpha, Image.new('L', (w, h), 0), ring).getextrema()[1] > 16:
+            return None                          # something of the mark touches the edge
+        box = alpha.point(lambda a: 255 if a > 16 else 0).getbbox()
+    else:
+        rgb = im.convert('RGB')
+        edge = [rgb.getpixel(p) for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2))]
+        paper = tuple(sorted(c[i] for c in edge)[4] for i in range(3))
+        if not (min(paper) >= 235 or max(paper) <= 40):
+            return None
+        bands = ImageChops.difference(rgb, Image.new('RGB', (w, h), paper)).split()
+        far = ImageChops.lighter(ImageChops.lighter(bands[0], bands[1]), bands[2])
+        if Image.composite(far, Image.new('L', (w, h), 0), ring).getextrema()[1] > 20:
+            return None                          # the edge is not one even colour
+        box = far.point(lambda d: 255 if d > 20 else 0).getbbox()
+    if not box:
+        return None
+    pad = max(1, round(0.05 * max(box[2] - box[0], box[3] - box[1])))
+    box = (max(0, box[0] - pad), max(0, box[1] - pad), min(w, box[2] + pad), min(h, box[3] + pad))
+    fit = lambda a, b: min(FRAME[0] / a, FRAME[1] / b)
+    return box if fit(box[2] - box[0], box[3] - box[1]) >= TRIM_GAIN * fit(w, h) else None
+
+
 def scale_down(im, side=MAX_SIDE):
     """The image with its longer side at most `side` pixels: scaled down uniformly, never enlarged."""
     w, h = im.size
@@ -149,9 +187,11 @@ def _encode(im, lossy):
 
 def rendition(data):
     """What a sprite carries for one original file:
-    {bytes, mime, width, height, kind, encoding, plate, originalMime, originalWidth, originalHeight}.
+    {bytes, mime, width, height, kind, encoding, plate, originalMime, originalWidth, originalHeight, trim}.
     kind: `original` (the file itself), `scaled` (scaled down), `reencoded` (same pixels, another container),
-    `rasterised` (an SVG drawn once). `plate` is what the backing plate is decided from (`plate_facts`)."""
+    `rasterised` (an SVG drawn once). `plate` is what the backing plate is decided from (`plate_facts`). `trim` = the box of
+    the original that is shown, in its own pixels, when a wide blank margin was left out (`blank_trim`), else None; an SVG
+    carried as it is keeps every byte and is only shown through that box."""
     fmt = sniff(data)
     if not fmt:
         raise ValueError('not an image format a mark comes in')
@@ -161,24 +201,38 @@ def rendition(data):
             raise ValueError('an SVG without a size')
         if len(data) <= SVG_AS_IS and svg_stands_alone(data):
             try:
-                picture = rasterise_svg(data)
+                picture, large = rasterise_svg(data), rasterise_svg(data, 5 * MAX_SIDE)
             except Exception:
-                picture = None
-            return {'bytes': data, 'mime': MIME['svg'], 'width': round(w, 2), 'height': round(h, 2), 'kind': 'original', 'encoding': 'original',
+                picture = large = None
+            box = blank_trim(large) if large else None
+            if box:
+                k = max(w, h) / max(large.size)
+                box = [round(min(v * k, side), 2) for v, side in zip(box, (w, h, w, h))]
+                picture = scale_down(large.crop(tuple(round(v / k) for v in box)))[0]
+            width, height = (box[2] - box[0], box[3] - box[1]) if box else (w, h)
+            return {'bytes': data, 'mime': MIME['svg'], 'width': round(width, 2), 'height': round(height, 2), 'kind': 'original', 'encoding': 'original', 'trim': box,
                     'plate': plate_facts(picture), 'originalMime': MIME['svg'], 'originalWidth': round(w, 2), 'originalHeight': round(h, 2)}
-        picture = rasterise_svg(data)
+        picture, box = rasterise_svg(data), None
+        large = rasterise_svg(data, 5 * MAX_SIDE)
+        cut = blank_trim(large)
+        if cut:
+            k = max(w, h) / max(large.size)
+            picture, box = scale_down(large.crop(cut))[0], [round(min(v * k, side), 2) for v, side in zip(cut, (w, h, w, h))]
         mime, encoding, out = _encode(picture, False)
-        return {'bytes': out, 'mime': mime, 'width': picture.size[0], 'height': picture.size[1], 'kind': 'rasterised', 'encoding': encoding,
+        return {'bytes': out, 'mime': mime, 'width': picture.size[0], 'height': picture.size[1], 'kind': 'rasterised', 'encoding': encoding, 'trim': box,
                 'plate': plate_facts(_opened(out)), 'originalMime': MIME['svg'], 'originalWidth': round(w, 2), 'originalHeight': round(h, 2)}
     im = load_raster(data)
     ow, oh = im.size
+    box = blank_trim(im)
+    if box:
+        im = im.crop(box)
     small, scaled = scale_down(im)
     lossy = fmt == 'jpeg' or (fmt == 'webp' and webp_is_lossy(data))
     mime, encoding, out = _encode(small, lossy)
-    if not scaled and MIME[fmt] in EMBEDDABLE and len(data) <= len(out):
-        return {'bytes': data, 'mime': MIME[fmt], 'width': ow, 'height': oh, 'kind': 'original', 'encoding': 'original',
+    if not scaled and not box and MIME[fmt] in EMBEDDABLE and len(data) <= len(out):
+        return {'bytes': data, 'mime': MIME[fmt], 'width': ow, 'height': oh, 'kind': 'original', 'encoding': 'original', 'trim': None,
                 'plate': plate_facts(_opened(data)), 'originalMime': MIME[fmt], 'originalWidth': ow, 'originalHeight': oh}
-    return {'bytes': out, 'mime': mime, 'width': small.size[0], 'height': small.size[1], 'kind': 'scaled' if scaled else 'reencoded', 'encoding': encoding,
+    return {'bytes': out, 'mime': mime, 'width': small.size[0], 'height': small.size[1], 'kind': 'scaled' if scaled else 'reencoded', 'encoding': encoding, 'trim': list(box) if box else None,
             'plate': plate_facts(_opened(out)), 'originalMime': MIME[fmt], 'originalWidth': ow, 'originalHeight': oh}
 
 
@@ -250,7 +304,7 @@ def backing(facts, dark_surface=False):
     return SOFT, 'default'
 
 
-RULE = f'r3-side{MAX_SIDE}-svg{SVG_AS_IS}-q{LOSSY_QUALITY}-ceil{LOSSLESS_CEILING}'
+RULE = f'r5-side{MAX_SIDE}-svg{SVG_AS_IS}-q{LOSSY_QUALITY}-ceil{LOSSLESS_CEILING}'
 
 
 def cached_rendition(data, digest, cache=None):
@@ -275,10 +329,14 @@ PLATE_LETTER = {SOFT: 's', WHITE: 'w', DARK: 'd'}
 def symbol(symbol_id, r, plate):
     """One <symbol>: the plate and the rendition as an image data URI (the sprite format of the sibling demos)."""
     uri = f"data:{r['mime']};base64," + base64.b64encode(r['bytes']).decode()
+    # the picture at its own size, seen through a box: all of it, or the part a vector's blank margin leaves (r['trim'])
     w, h = r['width'], r['height']
+    x, y, iw, ih = 0, 0, w, h
+    if r.get('trim') and r['kind'] == 'original':
+        (x, y), iw, ih = r['trim'][:2], r['originalWidth'], r['originalHeight']
     return (f'<symbol id="{symbol_id}" viewBox="0 0 320 160"><rect width="320" height="160" fill="{plate}"/>'
-            f'<svg x="12" y="12" width="296" height="136" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid meet" overflow="hidden">'
-            f'<image x="0" y="0" width="{w}" height="{h}" preserveAspectRatio="xMidYMid meet" href="{uri}"/></svg></symbol>')
+            f'<svg x="12" y="12" width="296" height="136" viewBox="{x} {y} {w} {h}" preserveAspectRatio="xMidYMid meet" overflow="hidden">'
+            f'<image x="0" y="0" width="{iw}" height="{ih}" preserveAspectRatio="xMidYMid meet" href="{uri}"/></svg></symbol>')
 
 
 def pack(symbols, first, more):
