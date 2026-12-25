@@ -51,8 +51,18 @@ test('the page asks for the campus of every mall on view, at the mall’s own po
   assert.match(app, /state\.campus = installVenueCampus\(map, \{\n    fetchJSON,/);
   assert.match(app, /state\.campus\?\.update\(\{venues: campusVenues\(\)\}\);/);
   assert.match(app, /siteId: c\?\.externalId \|\| r\.mallId/);
-  assert.match(app, /onChange: \(\{features\}\) => \{ state\.buildings\?\.setCampusFeatures\(features\); updateSpatialLayers\(\); refitVenue\(\); \}/);
+  assert.match(app, /onChange: \(\{features\}\) => \{ state\.buildings\?\.setCampusFeatures\(features\); updateBuildings\(\); syncBuildingLine\(\); refitOpen\(\); \}/);
   assert.match(app, /hosts: \w+\.flatMap\(f => \(f\._ring \? \[f\._ring\] : outerRings\(f\)\)\)/, 'the grey context leaves out the campus, not a neighbour that shares a wall');
   assert.match(app, /const detailRows = \(\) => \(venueLevel\(\) \? venueRows\(state\.scopeRows\) : state\.rows\);/, 'an open mall shows its own shops and buildings also outside the areas in focus');
   assert.match(text('index.html'), /"\.\/js\/shell\/venue-campus\.js": "\.\/js\/shell\/venue-campus\.js\?v=/);
+});
+
+test('an open listing that stands alone is looked at as one in a mall is: the eye-angle camera, quiet surroundings, its own building as the target', () => {
+  const app = text('js/app.js');
+  assert.match(app, /const aloneOpen = \(\) => state\.panel\.mode === 'store' && standsAlone\(rowById\(state\.panel\.id\)\);/);
+  assert.match(app, /twoPoint: state\.twoPoint && \(venueLevel\(\) \|\| aloneOpen\(\)\) && !sheetOpen\(\)/, 'the same preset rule for both kinds of open place');
+  assert.match(app, /setScene\(cameraPreset\(\) === 'eye' \? 'eye' : 'default', aloneOpen\(\) \? solidsOf\(openBuildings\(\)\) : venueTargets\(hostFeatures\)\)/, 'buildings in front of the lone building turn see-through');
+  assert.match(app, /b\.disabled = !state\.view3d \|\| !\(venueLevel\(\) \|\| aloneOpen\(\)\);/, 'the eye-angle control works for a lone listing');
+  assert.match(app, /else if \(aloneOpen\(\)\) frameStore\(rowById\(state\.panel\.id\)\);/, 'switching the angle frames the building again');
+  assert.match(app, /const STORE_SIDE = 0\.2;/); assert.match(app, /side: preset === 'eye' \? STORE_SIDE : 0/, 'a large building leaves room for the street round it');
 });

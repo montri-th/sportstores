@@ -1,6 +1,6 @@
 {
  "artifact": "CityMETER Sport Stores — 3D-first, neighbourhood-first map of sport stores in Thailand (the code of CityMETER Sport Stores 0.1.9, itself built from CityMETER Luxury Brands 0.8.4)",
- "productVersion": "0.2.1",
+ "productVersion": "0.3.0",
  "updatedOn": "2026-12-25",
  "ldsVersion": "0.9.7",
  "release": "v0.9.7-owner.1",
@@ -21,7 +21,7 @@
   "analytical": "js/scales.js — LDS 0.9.7 count family, all 41 samples of the approved LUT by rank (the method of CityMETER · Commercial District), scaleVersion 4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980, identical HEX on both themes; numbers on the few mid samples that miss 4.5:1 with both inks sit on a neutral plate",
   "notDistributed": "full LDS library, other analytical families, Location Intelligence profile scales"
  },
- "firstAha": "share of distinct brands held by the three registry neighbourhoods with most brands, computed per selection; the map opens in the 3D city preset framing those three, clear of the legend, with the rest quiet (the fixture of this release is in handoff/product-brief.json firstAha)",
+ "firstAha": "share of distinct brands held by the three registry neighbourhoods with most brands, computed per selection; the map opens in the 3D city preset framing those three, clear of the legend, with the rest quiet. Where those three hold under 25 % of the brands the finding names the three provinces with most listings, the map opens on the whole country and its provinces count listings (the fixture of this release is in handoff/product-brief.json firstAha)",
  "focusAndQuiet": {
   "rule": "family rule since 2026-10-22: show detail only for the focused part; keep the rest quiet; the first view is 3D with the top-3 areas focused; classy and simplified like an architectural model",
   "implementation": "app.js focus modes (auto/explicit/none); map-layers.js filled/quiet properties; pins.js context pins; massing.js quiet city tier vs rounded focus tier; camera.js presets; venue-xray.js keeps the venue solid visible on top of the 3D pass; provinces.js frames below zoom 9; quiet neighbourhood labels wait for zoom 13.2"
@@ -36,7 +36,7 @@
   "empty, map-failure and load-error paths with actions"
  ],
  "validation": {
-  "status": "release 0.2.1 verification recorded in handoff/VERIFICATION.md",
+  "status": "release 0.3.0 verification recorded in handoff/VERIFICATION.md",
   "scope": "Applied LDS assets, fonts and rendered interfaces. No blanket LDS, CVD, native-device or market-completeness claim."
  },
  "layoutContract": {
@@ -113,5 +113,17 @@
    "th": "บริบทของพื้นที่",
    "en": "Area context"
   }
+ },
+ "areaLevels": {
+  "rule": "country › province › district › subdistrict (at the owner's request, release 0.3.0): each level is filled by its listings, one brand's outlets when the filters leave one brand; ranked list with share and density; the finding says where they gather",
+  "outlines": "CityMETER Administrative Area, one province at a time by relative URL; navigation and counting, not a legal boundary",
+  "notKnown": "a listing whose place in the level is not known is counted apart, never moved; an area is empty only when every listing of the area above has a place, otherwise it is hatched",
+  "address": "at=BKK/D/1039, at=BKK/S/103902; an unknown code opens the level above"
+ },
+ "pinBuildings": {
+  "rule": "every opened pin shows its building in 3D (at the owner's request, release 0.3.0): a listing in a mall the whole checked site; any other the building its own point stands in, else the nearest within 25 m",
+  "cue": "the nearest building is told by a dashed line on the ground, a line from the listing's own point and the words of its card with the distance, never by colour alone",
+  "closeView": "from zoom 15.5 the buildings of at most 40 pins nearest to the middle of the map",
+  "never": "by name; a height is never printed"
  }
 }

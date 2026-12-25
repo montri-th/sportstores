@@ -14,6 +14,7 @@ import {buildAreaModel, labelWords} from '../js/map-layers.js';
 import {summarizeAreaInsight, summarizeOutletInsight} from '../js/area-insight.js';
 import {buildNeighborhoodProfile, buildOverviewInsights, buildStoreDetail, buildVenueProfile, rankVenues} from '../js/profile-model.js';
 import {renderNeighborhood, renderOverview, renderStore, renderVenue, outletSentence} from '../js/panel.js';
+import {provinceFindingHtml} from '../js/area-panel.js';
 import {configureBrandLogos} from '../js/brand-logos.js';
 import {configureVenueLogos} from '../js/venue-logos.js';
 import {pinWords} from '../js/pins.js';
@@ -72,6 +73,9 @@ test('the panel views read in English: the whole register, one brand, each cohor
   };
   const wrong = new Set();
   const look = html => missing(html).forEach(s => wrong.add(s));
+  // The finding about provinces or districts is written in the page's language; what stands round it is translated.
+  look(renderOverview({insight: summarizeAreaInsight(data.rows, neighborhoods), finding: actions => provinceFindingHtml({areas: [{id: 'BKK', name: 'กรุงเทพมหานคร', nameEn: 'Bangkok', pos: 3}], pos: 3, total: 9, share: 33.3}, summarizeAreaInsight(data.rows, neighborhoods), {lang: 'en', actions}), boundary: 'District outlines: CityMETER',
+    overview: buildOverviewInsights(data.rows, neighborhoods, []), summary: summarize(data.rows, data.centers), provinceMeasure: MEASURES.listings, focusMode: 'none', areaModel: buildAreaModel(data.rows, neighborhoods), asOf: data.meta.asOf, provinces: buildProvinceModel(data.rows, provinces, {measure: MEASURES.listings}).provinces.filter(p => p.value > 0)}));
   look(view(data.rows)); look(view(data.rows, 'auto')); look(view(data.rows, 'explicit')); look(view([]));
   for (const {value} of cohortOptions(data.rows)) look(view(filterRows(data.rows, {cohort: value})));
   const brands = new Map();

@@ -155,12 +155,14 @@ const escHTML = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<
  * the zero swatch when zero occurs (`zeroTitle` says what zero means). The accessible name states the method, the
  * range and the unit in text.
  */
-export function rampLegendHTML(model, {zero = false, zeroTitle = '', unit = model?.unit || COUNT_SCALE.unit} = {}) {
+export function rampLegendHTML(model, {zero = false, zeroTitle = '', unknown = '', unit = model?.unit || COUNT_SCALE.unit} = {}) {
   if (!model?.levels?.length) return '';
   const cells = model.lut.map((c, i) => `<i style="background:${c}" data-step="${i}"></i>`).join('');
   const edge = i => (i <= 2 ? ' is-start' : i >= model.steps - 3 ? ' is-end' : '');
   const ticks = model.ticks.map(t => `<span class="ramp-tick${edge(t.index)}" style="left:${(((t.index + 0.5) / model.steps) * 100).toFixed(2)}%">${escHTML(t.label)}</span>`).join('');
   const name = `${model.steps} ระดับสีตามลำดับค่า ต่ำสุด ${NUMBER.format(model.min)} สูงสุด ${NUMBER.format(model.max)} ${unit}`;
   const zeroSwatch = zero ? `<span class="legend-step ramp-zero"${zeroTitle ? ` title="${escHTML(zeroTitle)}"` : ''}><i class="legend-zero" style="background:${model.zero.fill}" aria-hidden="true"></i>0</span>` : '';
-  return `<span class="legend-ramp" role="img" aria-label="${escHTML(name)}"><span class="ramp-bar" aria-hidden="true">${cells}</span><span class="ramp-ticks" aria-hidden="true">${ticks}</span></span>${zeroSwatch}`;
+  // An area nobody can call empty (js/shell/subareas.js): hatched on the map, and never “0” in the key.
+  const unknownSwatch = unknown ? `<span class="legend-step ramp-zero"><i class="legend-unknown" aria-hidden="true"></i>${escHTML(unknown)}</span>` : '';
+  return `<span class="legend-ramp" role="img" aria-label="${escHTML(name)}"><span class="ramp-bar" aria-hidden="true">${cells}</span><span class="ramp-ticks" aria-hidden="true">${ticks}</span></span>${zeroSwatch}${unknownSwatch}`;
 }

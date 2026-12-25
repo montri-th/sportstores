@@ -4,7 +4,8 @@
  * Every actionable element carries data-action (and data-id / data-value) and
  * the app binds one delegated click handler. Actions:
  *   select-area · select-store · select-venue · search-brand · back
- *   explore-top · clear-focus · open-charts · open-table · clear-filter · select-province · filter-cohort
+ *   explore-top · clear-focus · open-charts · open-table · clear-filter · select-province · filter-cohort ·
+ *   select-district · select-subarea (the views of a district and a subdistrict: js/area-panel.js)
  *
  * Copy is Thai, short and natural (Luxury Brands owner instruction 2026-10-22, kept here: no caveats on screen —
  * provenance lives in the data section, help and docs). Units: แบรนด์ = distinct brand labels (a chain, or one
@@ -43,7 +44,7 @@ export function link(url, label, cls = 'source-link') {
   return u ? `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : '';
 }
 
-function thaiDate(iso) {
+export function thaiDate(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return iso || '';
   const [y, m, d] = iso.split('-').map(Number);
   const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -94,7 +95,7 @@ export function metricTile(value, label, kind = '') {
 /** Section heading with a pictogram. */
 export const heading = (kind, text, id = '') => `<h3${id ? ` id="${esc(id)}"` : ''}><i class="pictogram pic-${esc(kind)}" aria-hidden="true"></i>${esc(text)}</h3>`;
 
-function segmentBars(segmentMix) {
+export function segmentBars(segmentMix) {
   if (!segmentMix.length) return '<p class="hint">ไม่มี</p>';
   const max = Math.max(1, ...segmentMix.map(s => s.brands));
   return `<ul class="mix-list" aria-label="กลุ่มร้าน (แบรนด์ / รายการ)">${segmentMix.map(s => `
@@ -162,18 +163,23 @@ const bothWords = (x, m) => `${num(x[m.field])} ${m.unit} ${num(x[m.other])} ${m
 const placeWords = r => [r.venue && !(r.name || r.venue).includes(r.venue) ? r.venue : '', provinceTh(r.province) || 'ยังไม่ระบุจังหวัด'].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join(' · ');
 
 /** One listing in a list: mark, brand, name, its place when asked for — and its status when it waits for a check or enters no total. */
-function outletRow({row: r, part = false, place = false}) {
+export function outletRow({row: r, part = false, place = false}) {
   const status = describeStatus(r);
   const notes = status.counted ? [status.apart ? APART_LABEL : ''].filter(Boolean) : [status.label, ['duplicate', 'nested'].includes(r.review) ? '' : status.reason, status.apart ? APART_LABEL : ''].filter(Boolean);
   return `<li${part ? ' class="is-part"' : ''}><button type="button" class="brand-row" data-action="select-store" data-id="${esc(r.id)}">${brandLogoMarkup(r.brand)}<span><strong>${esc(r.brand)}</strong><br><span class="small muted">${esc(r.name || r.venue)}</span>${place ? `<br><span class="small muted">${placeWords(r)}</span>` : ''}${notes.length ? `<br><span class="small row-status">${notes.map(n => `<span>${esc(n)}</span>`).join(' · ')}</span>` : ''}</span></button></li>`;
 }
 
+/** The data part of the provenance line: dataset · source · date. The boundary follows it on every view. */
+export const dataFoot = ({asOf = '', readOn = ''} = {}) => [esc(DATASET.footName), esc(DATASET.sourceTh), `ข้อมูล ${esc(thaiDate(asOf))}`, readOn ? `อ่านชีต ${esc(thaiDate(readOn))}` : ''].filter(Boolean).join(' · ');
+
 /**
  * focusMode: 'auto' (default — the top areas carry the detail, the rest is quiet),
  * 'explicit' (user-chosen areas) or 'none' (every area in detail).
  * `measure` says what the area totals count (js/model.js MEASURES); `outlets` is the finding when one brand is left.
+ * `finding(actions)`: the finding of the view when it is about provinces or districts (js/area-panel.js); `areaList`: the ranked
+ * districts of the province, with `boundary`, the outlines' part of the provenance line.
  */
-export function renderOverview({trend = {html: '', source: ''}, insight, outlets = null, brand = '', overview, summary, register = summary, measure = MEASURES.brands, cohort = DEFAULT_COHORT, focusMode = 'auto', focused, areaModel, asOf, readOn = '', venues = [], provinces = [], zeroProvinces = []}) {
+export function renderOverview({trend = {html: '', source: ''}, insight, outlets = null, finding = null, areaList = '', boundary = '', brand = '', overview, summary, register = summary, measure = MEASURES.brands, provinceMeasure = measure, cohort = DEFAULT_COHORT, focusMode = 'auto', focused, areaModel, asOf, readOn = '', venues = [], provinces = [], zeroProvinces = []}) {
   const unplaced = summary.pos - summary.mapped;
   const count = insight.areas.length;
   const share = insight.totalBrands ? Math.round(insight.share) : 0;
@@ -184,6 +190,8 @@ export function renderOverview({trend = {html: '', source: ''}, insight, outlets
   const toggle = !count || (tied && mode === 'none') ? '' : mode === 'auto'
     ? `<button type="button" data-action="clear-focus" class="btn">ดูทุกย่าน</button>`
     : `<button type="button" data-action="explore-top" class="btn primary">โฟกัส ${num(count)} ย่านนี้</button>`;
+  // Beside a finding about provinces or districts the button says which neighbourhoods it means.
+  const hoods = !count ? '' : `<button type="button" data-action="explore-top" class="btn">ดู ${num(count)} ย่านที่มีแบรนด์มากที่สุด</button>`;
   const clear = '<button type="button" data-action="clear-filter" data-id="all" class="btn quiet">ล้างตัวกรอง</button>';
   let aha;
   if (!register.records) {
@@ -198,6 +206,8 @@ export function renderOverview({trend = {html: '', source: ''}, insight, outlets
       <h2>${names.map(n => `<span>${esc(n)}</span>`).join(' · ')}</h2>
       <p class="aha-copy">${one ? '' : `<strong class="data-number">${num(insight.brands)}</strong> แบรนด์ · `}<strong class="data-number">${num(insight.pos)}</strong> ${measure.rows}</p>
       <div class="aha-actions"><button type="button" data-action="clear-focus" class="btn">ดูทุกย่าน</button><button type="button" data-action="open-charts" class="btn quiet">เปรียบเทียบย่าน</button></div></section>`;
+  } else if (finding) {
+    aha = finding(`${hoods}<button type="button" data-action="open-table" class="btn${hoods ? ' quiet' : ''}">ดูรายการ</button>`);
   } else if (one && outlets) {
     aha = outletFinding(outlets, `${toggle}<button type="button" data-action="open-table" class="btn${toggle ? ' quiet' : ''}">ดูรายการ</button>`);
   } else if (!count) {
@@ -232,7 +242,7 @@ export function renderOverview({trend = {html: '', source: ''}, insight, outlets
   // frames), and the provinces at zero by name — the map writes no “0”.
   const provinceList = provinces.length ? `<section class="panel-section" aria-labelledby="province-title">
     <div class="section-heading">${heading('province', one ? 'จังหวัดที่มีสาขา' : `จังหวัดที่มี${DATASET.nounTh}`, 'province-title')}<span class="hint">${num(provinces.length)} จังหวัด</span></div>
-    <ul class="province-list">${provinces.slice(0, 20).map(p => `<li><button type="button" class="province-row" data-action="select-province" data-id="${esc(p.code)}" aria-label="${esc(p.name)} ${bothWords(p, measure)} กดเพื่อดูจังหวัด"><i class="province-swatch" style="background:${esc(p.fill)}" aria-hidden="true"></i><span class="province-name">${esc(p.name)}</span><span class="province-count data-number">${both(p, measure)}</span></button></li>`).join('')}</ul>
+    <ul class="province-list">${provinces.slice(0, 20).map(p => `<li><button type="button" class="province-row" data-action="select-province" data-id="${esc(p.code)}" aria-label="${esc(p.name)} ${bothWords(p, provinceMeasure)} กดเพื่อดูจังหวัด"><i class="province-swatch" style="background:${esc(p.fill)}" aria-hidden="true"></i><span class="province-name">${esc(p.name)}</span><span class="province-count data-number">${both(p, provinceMeasure)}</span></button></li>`).join('')}</ul>
     ${provinces.length > 20 ? `<p class="hint">อีก ${num(provinces.length - 20)} จังหวัด กดกรอบบนแผนที่หรือเลือกในตัวกรอง</p>` : ''}
     ${zeroProvinces.length ? `<details class="zero-areas"><summary>ไม่พบในตัวกรองนี้ ${num(zeroProvinces.length)} จังหวัด</summary><p class="hint">${zeroProvinces.map(p => `<span>${esc(p.name)}</span>`).join(' · ')}</p></details>` : ''}
   </section>` : '';
@@ -247,9 +257,9 @@ export function renderOverview({trend = {html: '', source: ''}, insight, outlets
   const context = trend.html ? `<section class="panel-section" id="ctx-trend" aria-labelledby="ctx-trend-title">
     <div class="section-heading">${heading('area', 'บริบทของพื้นที่', 'ctx-trend-title')}<span class="hint">ไม่ใช่จำนวนลูกค้า</span></div>${trend.html}</section>` : '';
   // One provenance line: dataset · source · date · boundary (and the context file's own source when it shows).
-  const foot = [esc(DATASET.footName), esc(DATASET.sourceTh), `ข้อมูล ${esc(thaiDate(asOf))}`, readOn ? `อ่านชีต ${esc(thaiDate(readOn))}` : '', 'ย่านตามทะเบียนย่านกลาง CityMETER',
+  const foot = [dataFoot({asOf, readOn}), esc(boundary), 'ย่านตามทะเบียนย่านกลาง CityMETER',
     unplaced ? `ไม่มีพิกัด ${num(unplaced)} รายการ` : '', register.noProvince ? `ยังไม่ระบุจังหวัด ${num(register.noProvince)} รายการ` : ''].filter(Boolean).join(' · ');
-  return `${brandHead(brand)}${registerLine(register, {cohort})}${aha}${register.pos ? `${metrics}${provinceList}${rankList}` : ''}${context}<p class="hint panel-foot"><span>${foot}</span>${trend.html && trend.source ? ` · <span class="trend-source">${esc(trend.source)}</span>` : ''}</p>`;
+  return `${brandHead(brand)}${registerLine(register, {cohort})}${aha}${register.pos ? `${metrics}${areaList}${provinceList}${rankList}` : ''}${context}<p class="hint panel-foot"><span>${foot}</span>${trend.html && trend.source ? ` · <span class="trend-source">${esc(trend.source)}</span>` : ''}</p>`;
 }
 
 /* ---------- Neighborhood profile ---------- */
@@ -314,7 +324,8 @@ export function renderVenue(v) {
 
 /* ---------- Store ---------- */
 
-export function renderStore(d) {
+/** `building`: the line that says which building on the map is the listing's (js/app.js buildingLine); `place`: its subdistrict and district, when their outlines are read. */
+export function renderStore(d, {building = null, place = '', lang = 'th'} = {}) {
   if (!d) return '';
   const r = d.row;
   const logo = getBrandLogo(r.brand);
@@ -322,7 +333,7 @@ export function renderStore(d) {
   const point = hasPoint(r) ? `<span class="data-number">${r.latitude.toFixed(6)}, ${r.longitude.toFixed(6)}</span><br><span class="hint" title="${esc(d.geometry.note)}">${esc(d.geometry.label)}${d.coLocated ? ` · ร่วมพิกัดกับอีก ${num(d.coLocated)} รายการ` : ''}</span>`
     : `${esc(d.geometry.label)}<br><span class="hint">${esc(d.geometry.note)}</span>`;
   const unit = String(r.unitFloor || '').replace(/^ชั้น\s*(?=\S)/, '');
-  const where = [districtWords(r), provinceTh(r.province)].filter(Boolean).join(' · ');
+  const province = provinceByName(r.province);
   const notes = statusNotes(d.status);
   const family = d.parent || d.parts.length ? `<section class="panel-section"><div class="section-heading">${heading('store', d.parent ? 'รายการหลักของรายการนี้' : 'ส่วนย่อยและรายการซ้ำ')}<span class="hint">${num(d.parent ? 1 : d.parts.length)} รายการ</span></div>
       <ul class="outlet-list">${(d.parent ? [d.parent] : d.parts.slice(0, 10)).map(row => outletRow({row, part: !d.parent})).join('')}</ul>${!d.parent && d.parts.length > 10 ? `<p class="hint">+ อีก ${num(d.parts.length - 10)} รายการ</p>` : ''}</section>` : '';
@@ -344,7 +355,8 @@ export function renderStore(d) {
       ${notes.length ? `<p class="hint status-notes">${notes.map(n => `<span>${esc(n)}</span>`).join(' · ')}</p>` : ''}
       <dl class="facts">
         <dt>สถานที่</dt><dd class="fact-venue">${r.venue ? venueLogoMarkup({mallId: r.mallId}, {size: 'md'}) : ''}<span>${r.venue ? (d.center ? `<button type="button" class="link-button" data-action="select-venue" data-id="${esc(r.mallId)}" data-value="${esc(r.venue)}">${esc(r.venue)}</button>` : esc(r.venue)) : esc(d.channel)}${unit ? ` · ชั้น/ยูนิต ${esc(unit)}` : ''}</span></dd>
-        <dt>พื้นที่</dt><dd>${esc(where) || 'ยังไม่ระบุจังหวัด'}</dd>
+        ${building == null ? '' : `<dt>${lang === 'en' ? 'Building' : 'อาคาร'}</dt><dd id="store-building" aria-live="polite">${esc(building)}</dd>`}
+        <dt>พื้นที่</dt><dd>${[place || esc(districtWords(r)), province ? `<button type="button" class="link-button" data-action="select-province" data-id="${esc(province.code)}">${esc(province.th)}</button>` : esc(r.province || '')].filter(Boolean).join(' · ') || 'ยังไม่ระบุจังหวัด'}</dd>
         <dt>ย่าน</dt><dd>${d.area ? `<button type="button" class="link-button" data-action="select-area" data-id="${esc(d.area.id)}">${esc(d.area.name)}</button>` : hasPoint(r) ? 'นอกย่านในทะเบียน' : 'ยังไม่มีพิกัด'}</dd>
         <dt>แหล่ง</dt><dd>${esc(d.evidence || '—')}</dd>
         <dt>พิกัด</dt><dd>${point}</dd>

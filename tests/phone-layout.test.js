@@ -62,5 +62,5 @@ test('phone: area labels keep clear of the map credit and are placed again when 
   const geometry = readFileSync(new URL('js/frame-geometry.js', root), 'utf8');
   assert.match(geometry, /export const CHROME_SELECTOR = '\.map-toolbar, \.map-toolbar button, \.map-legend, \.map-status, \.map-aha, \.maplibregl-ctrl-top-right, \.maplibregl-ctrl-bottom-right, \.maplibregl-ctrl-bottom-left';/);
   const track = app.slice(app.indexOf('function trackAttribution(map)'));
-  assert.match(track.slice(0, track.indexOf('const schedule')), /\n    reframeFirst\(\);\n    state\.labels\?\.layout\(\);\n    state\.provinceLabels\?\.layout\(\);\n  \};/, 'placed again each time the cards or the credit move');
+  assert.match(track.slice(0, track.indexOf('const schedule')), /\n    reframeFirst\(\);\n    state\.labels\?\.layout\(\);\n    state\.provinceLabels\?\.layout\(\);\n    state\.subLayers\?\.layout\(\);\n  \};/, 'placed again each time the cards or the credit move');
 });

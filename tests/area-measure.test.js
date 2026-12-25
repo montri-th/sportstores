@@ -54,7 +54,7 @@ test('an area at zero gets no label; the selected one keeps its own, first; zero
   assert.ok(hoods.every(a => a.value > 0), 'nor does a neighbourhood at zero');
   const quiet = v.am.areas.find(a => a.value === 0);
   if (quiet) assert.ok(labelItems([{...quiet, inFocus: true}]).length === 1 && labelItems([quiet], {selectedId: quiet.id}).length === 1 && labelItems([quiet]).length === 0);
-  assert.match(app, /provinceLabels\?\.update\(pm \? pm\.provinces : \[\], \{selectedId: code/); assert.match(app, /labels\?\.update\(model \? model\.areas : \[\]/);
+  assert.match(app, /provinceLabels\?\.update\(pm \? pm\.provinces\.filter\(p => !level \|\| p\.code !== code\) : \[\], \{selectedId: code/); assert.match(app, /labels\?\.update\(model \? model\.areas : \[\]/);
   assert.match(readFileSync(new URL('../js/map-layers.js', import.meta.url), 'utf8'), /for \(const a of labelItems\(areas, \{selectedId\}\)\)/, 'the label layer itself leaves zero out');
 });
 
@@ -74,7 +74,7 @@ test('one brand left: labels, colours, legend, lists and the finding are on its 
   assert.match(rampLegendHTML(v.pm.classes), /สาขา"/, 'the legend\'s accessible name says outlets');
   for (const a of v.am.areas) assert.equal(a.value, counted.filter(r => r.areaId === a.id).length, a.id);
   assert.ok(v.text.includes(`${num(counted.length)}สาขา`), 'the tile counts outlets');
-  assert.ok(app.includes("`${atProvince ? 'จังหวัด' : 'ย่าน'} · จำนวน${counted}`"), 'the legend title is written from the measure');
+  assert.ok(app.includes("atProvince ? provinceMeasure().unit : state.measure.unit") && app.includes('`${unit} · จำนวน${counted}`'), 'the legend title is written from the measure');
 });
 
 test('two brands left: everything counts brands, as with all of them', () => {
