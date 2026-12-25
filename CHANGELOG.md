@@ -2,6 +2,10 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.2 — 2026-12-25
+
+- citymeter-shell 0.8.2, at the owner's request: the dataset picker also lists Road Accessibility, in Living. Nothing else changes.
+
 ## 0.3.1 — 2026-12-25
 
 - citymeter-shell 0.8.1, at the owner's request: the dataset picker also lists Resident, in Living. Nothing else changes.

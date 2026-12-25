@@ -52,6 +52,7 @@ This repository is the “branded shops” kind of the CityMETER demo family: th
 - On the CityMETER Pages site the modules are also served from a versioned path with a one-year cache: never give a module an address relative to the page; keep data fetches relative (`data/…`, `../administrativearea/data/trend/…`, `../administrativearea/data/subdistricts/…`). That site sends a Content-Security-Policy: a new outside host must be added there first.
 - Release 0.3.0 carries citymeter-shell 0.8.0.
 - Since release 0.3.1 (citymeter-shell 0.8.1, 2026-12-25, at the owner's request) the dataset picker also lists Resident, in Living.
+- Since release 0.3.2 (citymeter-shell 0.8.2, 2026-12-25, at the owner's request) the dataset picker also lists Road Accessibility, in Living.
 
 ## Release
 
