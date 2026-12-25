@@ -175,7 +175,8 @@ export function installStorePins(map, container, {onSelect, onLayout, reservedBo
     const projected = [];
     for (const e of entries) {
       const roof = roofOf?.(e.row), p = roof ? projectPoint(map, roof.at) : map.project([e.row.longitude, e.row.latitude]);
-      const visible = isSourceVisible(p, bounds);
+      // The open shop's pin stands beside a label or a button that covers its place, never under it.
+      const visible = isSourceVisible(p, bounds) || (e.row.id === selectedId && inside(p, bounds));
       if (e.shown !== visible) { e.button.hidden = !visible; e.shown = visible; }
       if (visible) projected.push({id: e.row.id, x: p.x, y: p.y, entry: e, brandKey: e.brandKey, hasLogo: e.hasLogo, logoRatio: e.logoRatio, apart: Boolean(roof?.apart)});
     }

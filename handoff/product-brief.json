@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-sport-stores",
-  "productVersion": "0.3.2",
+  "productVersion": "0.3.3",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -13,13 +13,13 @@
   "repository": "https://github.com/montri-th/sportstores",
   "liveUrl": "https://montri-th.github.io/sportstores/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/sportstores/",
-  "releaseTag": "20261225-r5",
+  "releaseTag": "20261225-r6",
   "delivery": {
-    "cacheTag": "?v=20261225-r5"
+    "cacheTag": "?v=20261225-r6"
   },
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.8.2"
+    "version": "0.9.0"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/opticalshops",
