@@ -6,6 +6,7 @@
  * No generated footprints, nearest-building joins, sales or measured-height claims.
  */
 import {interiorPoint, pointInRing} from './shell/venue-campus.js';
+import {LOOK} from './look.js';
 
 const SOURCE = 'venue-buildings';
 const EXTRUSION = 'venue-buildings-3d';
@@ -71,7 +72,9 @@ export function installVenueBuildings(map, geojson, options = {}) {
   let enabled = options.enabled !== false;
   let theme = options.theme || 'light';
   let disposed = false;
-  let displayed = [];
+  let displayed = [], drawnStep = null;
+  // The drawn shape: the corner, the offset and the zoom steps of the grey buildings round it (js/look.js). `displayed` keeps the footprints as published.
+  const shaper = LOOK.shaper(map);
   let campus = [];
   let coverage;
   const onSelect = typeof options.onSelect === 'function' ? options.onSelect : null;
@@ -90,7 +93,7 @@ export function installVenueBuildings(map, geojson, options = {}) {
       'fill-extrusion-color': palette.fill,
       'fill-extrusion-height': ['get', 'display_height_m'],
       'fill-extrusion-base': ['get', 'display_base_m'],
-      'fill-extrusion-opacity': 0.92,
+      'fill-extrusion-opacity': LOOK.place.opacity,
       'fill-extrusion-vertical-gradient': true,
     },
   }, before);
@@ -161,7 +164,7 @@ export function installVenueBuildings(map, geojson, options = {}) {
       geometryRole: 'host_building_not_shop_unit', fallbackHeightM: 3,
     };
     const source = map.getSource(SOURCE);
-    if (source) source.setData({type: 'FeatureCollection', features: displayed.map(({_ring, ...f}) => f)});
+    if (source) paint();
     const palette = colors(theme);
     if (map.getLayer(EXTRUSION)) {
       map.setLayoutProperty(EXTRUSION, 'visibility', enabled ? 'visible' : 'none');
@@ -197,6 +200,7 @@ export function installVenueBuildings(map, geojson, options = {}) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    map.off('zoomend', zoomed);
     for (const layer of [OUTLINE, EXTRUSION]) {
       map.off('click', layer, click); map.off('mouseenter', layer, enter); map.off('mouseleave', layer, leave);
       if (map.getLayer(layer)) map.removeLayer(layer);
@@ -207,9 +211,14 @@ export function installVenueBuildings(map, geojson, options = {}) {
   }
   /** Features currently drawn (hosts of the selected rows) — used to keep OSM massing from swallowing them. */
   function displayedFeatures() { return disposed || !enabled ? [] : displayed.slice(); }
+  /** One of them as it is drawn, for the page's x-ray. */
+  function drawnShape(feature) { return shaper.shaped(feature); }
+  function paint() { map.getSource(SOURCE)?.setData({type: 'FeatureCollection', features: displayed.map(({_ring, ...f}) => shaper.shaped(f))}); drawnStep = shaper.step(); }
+  function zoomed() { if (!disposed && displayed.length && shaper.step() !== drawnStep) paint(); }
+  map.on('zoomend', zoomed);
   /** Replace the found campus buildings (features of js/shell/venue-campus.js) and redraw. */
   function setCampusFeatures(features) { campus = Array.isArray(features) ? features : []; return update(); }
-  const controller = {update, getCoverage, displayedFeatures, setCampusFeatures, dispose};
+  const controller = {update, getCoverage, displayedFeatures, drawnShape, setCampusFeatures, dispose};
   active.set(map, controller);
   update();
   return controller;

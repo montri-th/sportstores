@@ -2,6 +2,13 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.3 — 2026-12-25
+
+- The 3D scene has the look of its family (`js/look.js` → `js/shell/scene.js`): the opened place opaque and round-cornered among solid neighbours, a modelled height never above what a footprint of that size can have.
+- The basemap's flat building footprints lie beneath the data colours, no longer above them.
+- `js/shell/market.js` with `market.css` (reading the market) and `js/shell/freshness.js` (sources in their rounds) are in the shell, not used by this page yet.
+- The shared shell is citymeter-shell 0.9.0. The data are those of release 0.3.2.
+
 ## 0.3.2 — 2026-12-25
 
 - citymeter-shell 0.8.2, at the owner's request: the dataset picker also lists Road Accessibility, in Living. Nothing else changes.
