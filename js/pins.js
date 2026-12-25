@@ -9,11 +9,15 @@
  * optional label layer capped at MAX_LOGOS and placed only where they clear
  * every other pin, label and UI obstacle (placeBrandLogos). Hidden logos never
  * hide a pin: the category-coloured dot always remains.
+ *
+ * A pin whose building is drawn stands on that building's roof (`roofOf`, release 0.3.0; js/shell/venue-campus.js
+ * installPlaceBuildings): the listing keeps its own point, and when the building is only the nearest one a line joins the two.
  */
 import {hasPoint, isClosed, isUnverified, SEGMENTS} from './model.js';
 import {describeStatus, UNVERIFIED_LABEL} from './profile-model.js';
 import {brandLogoMarkup, getBrandLogo} from './brand-logos.js';
 import {frameChrome} from './frame-geometry.js';
+import {projectPoint} from './camera.js';
 
 export const MAX_LOGOS = 250;
 /** What a pin says: brand, listing, group — then its status when it waits for a check, and an unverified position. */
@@ -123,8 +127,10 @@ export function placeBrandLogos(points, bounds, {limit = MAX_LOGOS, width = 60, 
  * options.reservedBottom(): px at the bottom of the map that overlays cover.
  * options.onSelect(row): called when a pin is activated.
  * options.onLayout(stats): visible pin/logo counts after each layout.
+ * options.roofOf(row): {at: [lon, lat, metres], apart} of the drawn building a pin stands on, or null; `apart`: the building
+ * is not the one its own point stands in, so a line shows where that point is.
  */
-export function installStorePins(map, container, {onSelect, onLayout, reservedBottom = () => 90, labelBoxes = null} = {}) {
+export function installStorePins(map, container, {onSelect, onLayout, reservedBottom = () => 90, labelBoxes = null, roofOf = null} = {}) {
   const overlay = document.createElement('div');
   overlay.className = 'store-pin-overlay';
   overlay.setAttribute('aria-label', 'หมุดรายการ ใช้ลูกศรเลือกหมุดถัดไป');
@@ -168,10 +174,10 @@ export function installStorePins(map, container, {onSelect, onLayout, reservedBo
     overlay.classList.toggle('is-midzoom', zoom >= 12 && zoom < 14);
     const projected = [];
     for (const e of entries) {
-      const p = map.project([e.row.longitude, e.row.latitude]);
+      const roof = roofOf?.(e.row), p = roof ? projectPoint(map, roof.at) : map.project([e.row.longitude, e.row.latitude]);
       const visible = isSourceVisible(p, bounds);
       if (e.shown !== visible) { e.button.hidden = !visible; e.shown = visible; }
-      if (visible) projected.push({id: e.row.id, x: p.x, y: p.y, entry: e, brandKey: e.brandKey, hasLogo: e.hasLogo, logoRatio: e.logoRatio});
+      if (visible) projected.push({id: e.row.id, x: p.x, y: p.y, entry: e, brandKey: e.brandKey, hasLogo: e.hasLogo, logoRatio: e.logoRatio, apart: Boolean(roof?.apart)});
     }
     const pitch = zoom >= 13 ? 9 : zoom >= 11 ? 5 : zoom >= 8 ? 3 : 1.5;
     const maxOffset = zoom >= 13 ? 40 : zoom >= 11 ? 24 : zoom >= 8 ? 14 : 8;
@@ -215,9 +221,10 @@ export function installStorePins(map, container, {onSelect, onLayout, reservedBo
     const focus = placed.find(p => p.id === (hoveredId || selectedId));
     svg.style.display = focus ? '' : 'none';
     if (focus) {
-      for (const [k, v] of Object.entries({x1: focus.anchorX, y1: focus.anchorY, x2: focus.x, y2: focus.y})) leader.setAttribute(k, v);
-      anchor.setAttribute('cx', focus.anchorX);
-      anchor.setAttribute('cy', focus.anchorY);
+      const from = focus.apart ? map.project([focus.entry.row.longitude, focus.entry.row.latitude]) : {x: focus.anchorX, y: focus.anchorY};
+      for (const [k, v] of Object.entries({x1: from.x, y1: from.y, x2: focus.x, y2: focus.y})) leader.setAttribute(k, v);
+      anchor.setAttribute('cx', from.x);
+      anchor.setAttribute('cy', from.y);
       // the label's nearest point; a line only when the label does not already stand beside its pin
       const b = labels.get(focus.id)?.box, to = b && {x: Math.min(b.right, Math.max(b.left, focus.x)), y: Math.min(b.bottom, Math.max(b.top, focus.y))};
       const apart = Boolean(to) && Math.hypot(to.x - focus.x, to.y - focus.y) > 16;

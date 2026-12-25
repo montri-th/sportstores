@@ -12,8 +12,11 @@ const unit = (one, many, holder) => element => {
 
 /** The page's units in English, one and many. */
 const UNIT_EN = {แบรนด์: ['brand', 'brands'], รายการ: ['listing', 'listings'], สาขา: ['outlet', 'outlets']};
-/** Two counts written one after the other, in either order (js/model.js MEASURES): “5 แบรนด์, 9 รายการ”, “13 สาขา · 1 แบรนด์”. */
-const counts = `${n} (แบรนด์|สาขา)(?:,| ·)? ${n} (รายการ|แบรนด์)`;
+/** Two counts written one after the other, in either order (js/model.js MEASURES): “5 แบรนด์, 9 รายการ”, “13 สาขา · 1 แบรนด์”, “9 รายการ, 5 แบรนด์”. */
+const counts = `${n} (แบรนด์|สาขา|รายการ)(?:,| ·)? ${n} (รายการ|แบรนด์)`;
+/** The areas the map key can name: a neighbourhood, a province, a district (เขต in Bangkok), a subdistrict (แขวง in Bangkok). */
+const AREA_EN = {ย่าน: ['neighbourhood', 'neighbourhoods'], จังหวัด: ['province', 'provinces'], เขต: ['district', 'districts'], อำเภอ: ['district', 'districts'], แขวง: ['subdistrict', 'subdistricts'], ตำบล: ['subdistrict', 'subdistricts']};
+const AREA = Object.keys(AREA_EN).join('|');
 const countsEn = ([a, ua, b, ub], t) => `${a} ${t.plural(a, ...UNIT_EN[ua])}, ${b} ${t.plural(b, ...UNIT_EN[ub])}`;
 
 export default {
@@ -40,10 +43,11 @@ export default {
     'จังหวัด · จำนวนแบรนด์': 'Provinces · brands',
     'ย่าน · จำนวนสาขา': 'Neighbourhoods · outlets',
     'จังหวัด · จำนวนสาขา': 'Provinces · outlets',
+    'จังหวัด · จำนวนรายการ': 'Provinces · listings',
     '1 หมุด = 1 รายการ': '1 pin = 1 listing',
     'ตำแหน่งยังไม่ยืนยัน': 'Position not verified',
     'ทะเบียนวิจัยบันทึกจุดนี้ไว้ แต่ยังไม่ได้เลือกหรือตรวจ': 'The research register records this point but has not selected or checked it',
-    'อาคารของสถานที่': 'Venue buildings',
+    'อาคารของหมุด': 'Buildings of the pins',
     'อาคารในย่านโฟกัส': 'Buildings in focus',
     'อาคารบริบท': 'Context buildings',
     'สีกลุ่มร้าน': 'Shop group colours',
@@ -304,22 +308,22 @@ export default {
     'ดูกลุ่มร้านในแต่ละย่าน': 'See the shop groups in each neighbourhood',
     'เปรียบเทียบแบรนด์เฉพาะย่านและแบรนด์ที่พบร่วมกัน': 'Compare brands only in one neighbourhood with brands found elsewhere too',
     // help
-    'หน้าแรกคือเมือง 3 มิติที่โฟกัส 3 ย่านที่มีแบรนด์ร้านอุปกรณ์กีฬามากที่สุด — เลือกย่าน แล้วเจาะลงถึงศูนย์การค้าและร้าน': 'The first view is the city in 3D, focused on the 3 neighbourhoods with the most sport store brands. Choose a neighbourhood, then go down to shopping centres and shops.',
+    'เลือกจังหวัด แล้วเจาะลงเขตหรืออำเภอ แขวงหรือตำบล จนถึงร้านและอาคารที่ร้านตั้งอยู่ หรือเลือกย่านแล้วเจาะลงศูนย์การค้า': 'Choose a province, then go down to a district, a subdistrict and at last a shop and the building it stands in, or choose a neighbourhood and go down to its malls',
     'หน้านี้แสดงทุกรายการที่ทะเบียนวิจัยบันทึกไว้ พร้อมสถานะ: “ผ่านเกณฑ์นับ” ตามเกณฑ์ของชีต หรือ “รอตรวจ” พร้อมเหตุผล · กดตัวเลขใต้ยอดรวมเพื่อดูเฉพาะกลุ่มนั้น · รายการคือสิ่งที่แหล่งข้อมูลระบุ ไม่ใช่จำนวนร้านทั้งหมดในไทย': 'This page shows every listing the research register records, with its status: “Passes the count rule” of the sheet, or “Waits for a check” with the reason · select a number under the total to see that group alone · a listing is what a source states, not the number of shops in Thailand',
-    'แผงขวาบอกว่าแบรนด์ร้านอุปกรณ์กีฬากระจุกอยู่ย่านใด แผนที่โฟกัสย่านเหล่านั้นให้แล้ว · “ดูทุกย่าน” เปิดทุกย่านเท่ากัน · ย่านมาจากทะเบียนย่านกลาง CityMETER': 'The panel says where sport store brands cluster, and the map is already focused there · “Show every neighbourhood” opens them all equally · neighbourhoods come from the CityMETER central registry',
+    'แผงขวาบอกว่าร้านอุปกรณ์กีฬาที่พบกระจุกอยู่ที่ใดของพื้นที่ที่เปิดอยู่: ย่าน จังหวัด เขตหรืออำเภอ และแขวงหรือตำบล · เมื่อแบรนด์กระจุกใน 3 ย่าน แผนที่โฟกัสย่านเหล่านั้นให้ · “ดูทุกย่าน” เปิดทุกย่านเท่ากัน · ย่านมาจากทะเบียนย่านกลาง CityMETER': 'The panel on the right says where the sport stores found gather in the area that is open: neighbourhoods, provinces, districts or subdistricts · when the brands gather in three neighbourhoods the map focuses on those three · “Show every neighbourhood” opens them all alike · neighbourhoods come from the CityMETER central registry',
     'เส้นทาง': 'Path',
-    'ประเทศไทย › จังหวัด › ย่าน › สถานที่ — กดระดับใดก็ได้เพื่อย้อนกลับ': 'Thailand › province › neighbourhood › venue — select any level to go back',
-    'สีย่านและกรอบจังหวัด': 'Neighbourhood colours and province frames',
-    'สีเข้ม = แบรนด์มาก (41 ระดับตามลำดับค่า ตัวเลขอยู่ในคำอธิบายมุมล่างซ้าย) ย่านนอกโฟกัสเหลือเส้นขอบ · เมื่อซูมออกทั้งประเทศ จังหวัดที่มีร้านอุปกรณ์กีฬาจะมีป้าย กดเพื่อเจาะลงจังหวัด · จังหวัดที่ไม่พบไม่มีป้าย · เมื่อตัวกรองเหลือแบรนด์เดียว ป้ายและสีนับสาขาของแบรนด์นั้นแทน': 'Darker = more brands (41 steps by rank; the numbers are in the key at the lower left); neighbourhoods out of focus keep only their outline · zoomed out to the whole country, provinces with sport stores get a label; select one to go down into it · a province with none has no label · when the filter leaves one brand, labels and colours count that brand’s outlets instead',
+    'ประเทศไทย › จังหวัด › เขต/อำเภอ › แขวง/ตำบล › สถานที่ หรือ ประเทศไทย › จังหวัด › ย่าน › สถานที่ — กดระดับใดก็ได้เพื่อย้อนกลับ': 'Thailand › province › district › subdistrict › venue, or Thailand › province › neighbourhood › venue — select any level to go back',
+    'สีของพื้นที่': 'Area colours',
+    'สีเข้ม = มากกว่า (41 ระดับตามลำดับค่า หน่วยและตัวเลขอยู่ในคำอธิบายมุมล่างซ้าย): ย่านและจังหวัดนับแบรนด์ เขต/อำเภอและแขวง/ตำบลนับรายการ · รายการที่ยังระบุแขวง/ตำบลไม่ได้แยกไว้ท้ายรายชื่อ ไม่ย้ายไปที่อื่น · ย่านนอกโฟกัสเหลือเส้นขอบ · เมื่อซูมออกทั้งประเทศ จังหวัดที่มีร้านอุปกรณ์กีฬาจะมีป้าย กดเพื่อเจาะลงจังหวัด · จังหวัดที่ไม่พบไม่มีป้าย · เมื่อตัวกรองเหลือแบรนด์เดียว ป้ายและสีนับสาขาของแบรนด์นั้นแทน': 'Darker = more (41 steps by rank; the unit and the numbers are in the key at the lower left): neighbourhoods and provinces count brands, districts and subdistricts count listings · listings whose subdistrict is not known are named last in the list, never moved · neighbourhoods out of focus keep only an outline · zoomed out to the country, provinces with sport stores carry a label: select one to open the province · a province with none has no label · when the filter leaves one brand, labels and colours count that brand’s outlets',
     'อาคาร': 'Buildings',
-    'สีน้ำเงิน = อาคารของสถานที่ที่เปิดอยู่ มองเห็นเสมอแม้มีอาคารอื่นบัง และกดได้ · เทาเข้ม = อาคารในย่านโฟกัส · อาคารอื่นจางลงตามระยะ · “3D” สลับเป็นแผนผัง · “มุมสถาปนิก” คือมุมมองระดับสถานที่ที่อาคารรอบข้างโปร่งใส': 'Blue = the building of the open venue, always visible even behind other buildings, and selectable · dark grey = buildings in the focused neighbourhoods · other buildings fade with distance · “3D” switches to the plan · “Architect view” is the venue-level view with see-through surroundings',
+    'สีน้ำเงิน = อาคารของหมุด: ร้านในศูนย์แสดงทั้งศูนย์ ร้านอื่นแสดงอาคารที่หมุดตั้งอยู่ ถ้าไม่มีจึงใช้อาคารที่ใกล้ที่สุดไม่เกิน 25 ม. (เส้นประบนพื้น) การ์ดบอกว่าเป็นแบบใด · อาคารของรายการที่เปิดอยู่มองเห็นเสมอและกดได้ · เทาเข้ม = อาคารในย่านโฟกัส · อาคารอื่นจางลงตามระยะ · “3D” สลับเป็นแผนผัง · “มุมสถาปนิก” คือมุมมองระดับสถานที่ที่อาคารรอบข้างโปร่งใส': 'Blue = the building of a pin: a shop in a mall shows the whole mall, any other shop the building its pin stands in, or else the nearest one within 25 m (a dashed line on the ground); its card says which · the building of the open listing is always visible and can be selected · dark grey = buildings in focus · others fade with distance · “3D” switches to a plan · “Architect view” is the venue view with see-through surroundings',
     'หมุด': 'Pins',
     '1 หมุด = 1 รายการ สีหมุด = กลุ่มร้าน (ดู “สีกลุ่มร้าน”) กดหมุดเพื่อดูสถานะและหลักฐาน · หมุดกลวง = ตำแหน่งยังไม่ยืนยัน · รายการที่ยังไม่มีพิกัดอยู่ในตารางและจำนวนของจังหวัด · โลโก้แบรนด์และสถานที่ช่วยจำ ชื่อยังเป็นตัวระบุหลัก': '1 pin = 1 listing; the pin colour is the shop group (see “Shop group colours”); select a pin for its status and evidence · a hollow pin = position not verified · listings without coordinates stay in the table and their province’s count · brand and venue logos help recognition; the name stays the identity',
     'กราฟและตาราง': 'Charts and table',
     '“เปิดกราฟ” เทียบย่าน (อันดับ · กลุ่มร้าน · เฉพาะ/ร่วม) · “รายการ” เปิดตารางรายการ': '“Open charts” compares neighbourhoods (ranking · shop groups · only here/shared) · “List” opens the table of listings',
     'Tab ไปยังปุ่ม · ลูกศรเลื่อนระหว่างหมุด · Enter เลือก · Escape ปิด': 'Tab to the buttons · arrows move between pins · Enter selects · Escape closes',
     'เว็บ Sport Stores': 'Sport Stores site',
-    'เส้นทางพื้นที่: ประเทศไทย › จังหวัด › ย่าน': 'Area path: Thailand › province › neighbourhood',
+    'เส้นทางพื้นที่: ประเทศไทย › จังหวัด › เขต/อำเภอ › แขวง/ตำบล หรือย่าน': 'Area path: Thailand › province › district › subdistrict, or neighbourhood',
     "ร้านอุปกรณ์กีฬา": "Sport stores",
   },
   patterns: [
@@ -330,6 +334,7 @@ export default {
     [/^กำลังสำรวจ ([\d,]+) ย่าน$/, 'Exploring $1 neighbourhoods'],
     [/^โฟกัส ([\d,]+) ย่านนี้$/, 'Focus these $1 neighbourhoods'],
     [/^โฟกัส$/, 'Focus'],
+    [/^ดู ([\d,]+) ย่านที่มีแบรนด์มากที่สุด$/, 'See the $1 neighbourhoods with most brands'],
     // the finding when one brand is left: “19 จาก 32 สาขาอยู่ใน 2 จังหวัด” (js/panel.js outletWords)
     [new RegExp(`^(?:${n}(?: จาก ${n})? )?สาขา(?:ใน(.+?))?(ทั้งหมด|กระจาย)?อยู่ใน ${n} (จังหวัด|ย่าน)$`), (m, t) => {
       const area = m[6] === 'ย่าน' ? t.plural(m[5], 'neighbourhood', 'neighbourhoods') : t.plural(m[5], 'province', 'provinces');
@@ -374,9 +379,9 @@ export default {
     [/^\+ อีก ([\d,]+) สาขา$/, '+ $1 more outlets'],
     [/^\+ อีก ([\d,]+) รายการ$/, '+ $1 more listings'],
     [/^ประมาณ ([\d,]+) ไร่$/, 'about $1 rai'],
-    [/^ไม่มี(ย่าน|จังหวัด)ที่มี(แบรนด์|สาขา)ในตัวกรองนี้$/, (m) => `No ${m[1] === 'ย่าน' ? 'neighbourhood' : 'province'} has ${m[2] === 'สาขา' ? 'outlets' : 'brands'} in this filter`],
-    [/^(ย่าน|จังหวัด)ในชุดนี้ที่ไม่พบ(แบรนด์|สาขา)ในตัวกรองนี้$/, (m) => `${m[1] === 'ย่าน' ? 'Neighbourhoods' : 'Provinces'} of this set with no ${m[2] === 'สาขา' ? 'outlet' : 'brand'} in this filter`],
-    [new RegExp(`^(แบรนด์ไม่ซ้ำ|สาขา)ต่อ(ย่าน|จังหวัด) · ${n} ระดับสีตามลำดับค่า ${n}–${n} · นอกขอบเขต(?:ย่าน|จังหวัด)ไม่ระบายสี · สีเดียวกันทั้งสองธีม$`), (m) => `${m[1] === 'สาขา' ? 'Outlets' : 'Distinct brands'} per ${m[2] === 'ย่าน' ? 'neighbourhood' : 'province'} · ${m[3]} colour steps by rank, ${m[4]}–${m[5]} · nothing is coloured outside them · the same colours in both themes`],
+    [new RegExp(`^ไม่มี(${AREA})ที่มี(แบรนด์|สาขา|รายการ)ในตัวกรองนี้$`), (m) => `No ${AREA_EN[m[1]][0]} has ${UNIT_EN[m[2]][1]} in this filter`],
+    [new RegExp(`^(${AREA})ในชุดนี้ที่ไม่พบ(แบรนด์|สาขา|รายการ)ในตัวกรองนี้$`), (m) => `${AREA_EN[m[1]][1].replace(/^./, c => c.toUpperCase())} of this set with no ${UNIT_EN[m[2]][0]} in this filter`],
+    [new RegExp(`^(แบรนด์ไม่ซ้ำ|สาขา|รายการ)ต่อ(${AREA}) · ${n} ระดับสีตามลำดับค่า ${n}–${n} · นอกขอบเขต(?:${AREA})ไม่ระบายสี · สีเดียวกันทั้งสองธีม$`), (m) => `${{สาขา: 'Outlets', รายการ: 'Listings'}[m[1]] || 'Distinct brands'} per ${AREA_EN[m[2]][0]} · ${m[3]} colour steps by rank, ${m[4]}–${m[5]} · nothing is coloured outside them · the same colours in both themes`],
     [new RegExp(`^${n} ระดับสีตามลำดับค่า ต่ำสุด ${n} สูงสุด ${n} (.+)$`), (m, t) => `${m[1]} colour steps by rank, lowest ${m[2]}, highest ${m[3]} ${t.part(m[4]) ?? ''}`.trim()],
     // charts
     [new RegExp(`^อีก ${n} ย่าน มี(แบรนด์|สาขา)ไม่มากกว่านี้$`), (m) => `${m[1]} more neighbourhoods have no more ${m[2] === 'สาขา' ? 'outlets' : 'brands'} than these`],
@@ -414,6 +419,9 @@ export default {
     [new RegExp(`^พบ ${n} รายการ ${n} แบรนด์$`), '$1 listings, $2 brands found'],
     [/^จังหวัด(.+)$/, (m, t) => `Province ${t.name(m[1])}`],
     // pins and map status
+    // a brand of a district or subdistrict (js/area-panel.js): its own name beside English figures
+    [new RegExp(`^(.+) ${n} (listings?|outlets?)(, .+)?$`), (m, t) => `${t.name(m[1])} ${m[2]} ${m[3]}${m[4] || ''}`],
+    [/^Most listings: (.+)$/, (m, t) => `Most listings: ${m[1].split(' · ').map(x => { const k = x.match(/^(.*) ([\d,]+)$/); return k ? `${t.name(k[1])} ${k[2]}` : x; }).join(' · ')}`],
     [new RegExp(`^${n} รายการบนแผนที่$`), (m, t) => `${m[1]} ${t.plural(m[1], 'listing', 'listings')} on the map`],
     // a pin: brand · listing · group, then its status when it waits for a check, and an unverified position (js/pins.js pinWords)
     [/^(.+) · (.+) · (ร้านเฉพาะกีฬา\ \(กอล์ฟ\ ฟุตบอล\ แร็กเกต\ บาสเกตบอล\)|วิ่งและเทรล|เอาต์ดอร์|ร้านกีฬาหลายแบรนด์|ร้านของแบรนด์กีฬา|ร้านกีฬาอื่น|ยังไม่ระบุประเภท)((?: · (?:รอตรวจ|รายการซ้ำ|ส่วนย่อย|ปิดถาวร|ตำแหน่งยังไม่ยืนยัน))*)$/, (m, t) => `${t.name(m[1])} · ${t.name(m[2])} · ${t.part(m[3])}${m[4].split(' · ').filter(Boolean).map(x => ` · ${t.part(x)}`).join('')}`],
@@ -427,7 +435,7 @@ export default {
     ['.metric span', {'แบรนด์': unit('brand', 'brands', '.metric'), 'สาขา': unit('outlet', 'outlets', '.metric'), 'รายการ': unit('listing', 'listings', '.metric'), 'สถานที่': unit('venue', 'venues', '.metric'), 'ย่าน': unit('neighbourhood', 'neighbourhoods', '.metric'), 'เฉพาะย่าน': 'only here', 'แบรนด์ ในโฟกัส': unit('brand in focus', 'brands in focus', '.metric'), 'สาขา ในโฟกัส': unit('outlet in focus', 'outlets in focus', '.metric'), 'รายการ ในโฟกัส': unit('listing in focus', 'listings in focus', '.metric')}],
     ['.venue-count small, .rank-value, .bar-value small', {'แบรนด์': unit('brand', 'brands', '.venue-count, .rank-value, .bar-value'), 'สาขา': unit('outlet', 'outlets', '.venue-count, .rank-value, .bar-value')}],
     // “13 / สาขา · 1 แบรนด์”: the first unit goes with the number before it
-    ['.province-count small', {}, [[new RegExp(`^(แบรนด์|สาขา) · ${n} (รายการ|แบรนด์)$`), (m, t, element) => { const first = element?.parentElement?.textContent?.match(/[\d,]+/)?.[0] || ''; return `${t.plural(first, UNIT_EN[m[1]][0], UNIT_EN[m[1]][1])} · ${m[2]} ${t.plural(m[2], UNIT_EN[m[3]][0], UNIT_EN[m[3]][1])}`; }]]],
+    ['.province-count small', {}, [[new RegExp(`^(แบรนด์|สาขา|รายการ) · ${n} (รายการ|แบรนด์)$`), (m, t, element) => { const first = element?.parentElement?.textContent?.match(/[\d,]+/)?.[0] || ''; return `${t.plural(first, UNIT_EN[m[1]][0], UNIT_EN[m[1]][1])} · ${m[2]} ${t.plural(m[2], UNIT_EN[m[3]][0], UNIT_EN[m[3]][1])}`; }]]],
     ['.register-line span', {'รายการในทะเบียนวิจัย': unit('listing in the research register', 'listings in the research register', 'p'),
       'ผ่านเกณฑ์นับของชีต': unit('passes the sheet’s count rule', 'pass the sheet’s count rule', 'button, .register-split > span'),
       'รอตรวจหรือไม่นับ': unit('waits for a check or is not counted', 'wait for a check or are not counted', 'button, .register-split > span')}],

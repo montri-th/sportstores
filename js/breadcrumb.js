@@ -1,5 +1,9 @@
 /**
- * Breadcrumb — ประเทศไทย › จังหวัด › ย่าน › สถานที่, through the shared shell (js/shell/breadcrumb.js).
+ * Breadcrumb — ประเทศไทย › จังหวัด › เขต/อำเภอ › แขวง/ตำบล, or ประเทศไทย › จังหวัด › ย่าน › สถานที่, through the shared shell
+ * (js/shell/breadcrumb.js).
+ *
+ * The district and subdistrict crumbs (release 0.3.0) carry the official code and link the production page of their level;
+ * an open venue follows them. A ย่าน is another way of dividing the province, so its crumb never stands under a district.
  *
  * The ย่าน level is a neighbourhood of the CityMETER central neighbourhood registry (the outlines CityMETER · Commercial
  * District publishes; data/neighborhoods.geojson), not a production Locale and not an administrative area, so its crumb
@@ -18,6 +22,7 @@
  */
 import {provinceByName, provinceByCode} from './model.js';
 import {buildBreadcrumb as shellBreadcrumb, renderBreadcrumb, breadcrumbText} from './shell/breadcrumb.js';
+import {levelWord} from './shell/subareas.js';
 
 /** Production carries no dataset of this kind yet: crumbs link the place alone (no `?d=`). */
 const PRODUCTION_DATASET = '';
@@ -26,16 +31,19 @@ const shellProvince = code => { const p = provinceByCode(code); return p ? {code
 /**
  * Pure model. `area` is the selected or containing neighborhood feature (or null); `provinceName` is the dataset
  * province filter value (e.g. "Bangkok") or ''; `venue` is `{id, label, province}` for the open venue/store host (or
- * null). Province precedence: the area's own province (properties.provinceCode) → the filter → the venue's province.
+ * null); `district` and `sub` the open district and subdistrict ({code, name, province} of js/shell/subareas.js, or null).
+ * Province precedence: the district's or the area's own province → the filter → the venue's province.
  */
-export function buildBreadcrumb({area = null, provinceName = '', venue = null} = {}) {
-  const code = provinceByCode(area?.properties?.provinceCode)?.code || provinceByName(provinceName)?.code
+export function buildBreadcrumb({area = null, provinceName = '', venue = null, district = null, sub = null} = {}) {
+  const code = district?.province || provinceByCode(area?.properties?.provinceCode)?.code || provinceByName(provinceName)?.code
     || (venue?.province ? provinceByName(venue.province)?.code : '') || '';
   return shellBreadcrumb({
     province: code,
-    zone: area ? {id: area.id || area.properties.id, name: area.properties.name, province: code} : null,
+    area: district ? {id: district.code, name: district.name, province: code} : null,
+    sub: sub ? {id: sub.code, name: sub.name, province: code} : null,
+    zone: area && !district ? {id: area.id || area.properties.id, name: area.properties.name, province: code} : null,
     site: venue?.label ? {id: venue.id || '', name: venue.label, province: code} : null,
-  }, {dataset: PRODUCTION_DATASET, provinceByCode: shellProvince});
+  }, {dataset: PRODUCTION_DATASET, provinceByCode: shellProvince, areaWord: p => levelWord('D', p), subWord: p => levelWord('S', p)});
 }
 
 export {renderBreadcrumb, breadcrumbText};

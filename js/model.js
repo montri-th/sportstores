@@ -95,6 +95,8 @@ export const isUnverified = r => r?.placed === 'unverified';
 export const MEASURES = Object.freeze({
   brands: Object.freeze({id: 'brands', field: 'brands', unit: 'แบรนด์', other: 'pos', otherUnit: 'รายการ', rows: 'รายการ'}),
   outlets: Object.freeze({id: 'outlets', field: 'pos', unit: 'สาขา', other: 'brands', otherUnit: 'แบรนด์', rows: 'สาขา'}),
+  // The provinces of a country view whose finding is about provinces (js/area-insight.js summarizeProvinceInsight): the map and the list count what the finding counts.
+  listings: Object.freeze({id: 'listings', field: 'pos', unit: 'รายการ', other: 'brands', otherUnit: 'แบรนด์', rows: 'รายการ'}),
 });
 export const measureOf = (rows = []) => (new Set(rows.filter(isAdditive).map(r => r.brand)).size === 1 ? MEASURES.outlets : MEASURES.brands);
 

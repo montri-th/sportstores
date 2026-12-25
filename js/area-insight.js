@@ -8,7 +8,8 @@
  * of a listed place stay out of both.
  *
  * When the filters leave one brand, “100% of brands” says nothing: the finding is
- * then about that brand's outlets (summarizeOutletInsight).
+ * then about that brand's outlets (summarizeOutletInsight). When the brands do not
+ * gather, the finding names provinces (summarizeProvinceInsight).
  */
 import {hasPoint, isAdditive, provinceByName} from './model.js';
 import {assignNeighborhood, summarizeNeighborhoods} from './neighborhoods.js';
@@ -44,6 +45,32 @@ export function summarizeAreaInsight(rows = [], geojson) {
     pos: members.length, totalPos: selected.length,
     assignedPos: summaries.reduce((sum, area) => sum + area.pos, 0),
   };
+}
+
+/** Below this share of the brands, three neighbourhoods say little about the selection (shops of one branch each, networks of the whole country). */
+export const WEAK_SHARE = 25;
+/** Fewer listings than this state no share of a province. */
+export const PROVINCE_SHARE_MIN = 20;
+
+/**
+ * First finding of the whole country where the brands do not gather in three neighbourhoods (at the owner's request,
+ * release 0.3.0): the three provinces with most listings and their share of all of them. `insight` = summarizeAreaInsight
+ * of the same rows. Null where it would say nothing: the brands do gather, one brand is left, too few listings, or no three
+ * provinces lead the rest (a province is never named while another with the same number is left out). Inside a province the
+ * finding names districts instead (js/area-level.js).
+ */
+export function summarizeProvinceInsight(insight, rows = []) {
+  if (!insight.areas.length || insight.totalBrands < 2 || insight.share >= WEAK_SHARE) return null;
+  const counted = safeRows(rows).filter(isAdditive), groups = new Map();
+  if (counted.length < PROVINCE_SHARE_MIN) return null;
+  for (const r of counted) {
+    const at = provinceByName(r.province);
+    if (at) { const g = groups.get(at.code) || {id: at.code, name: at.th, nameEn: at.en, pos: 0}; g.pos++; groups.set(at.code, g); }
+  }
+  const sorted = [...groups.values()].sort((a, b) => b.pos - a.pos || a.name.localeCompare(b.name, 'th')), areas = sorted.slice(0, 3);
+  if (sorted.length <= areas.length || sorted[areas.length].pos === areas.at(-1).pos) return null;
+  const pos = areas.reduce((n, g) => n + g.pos, 0);
+  return {areas, pos, total: counted.length, share: (pos / counted.length) * 100, provinceCount: sorted.length};
 }
 
 /**
