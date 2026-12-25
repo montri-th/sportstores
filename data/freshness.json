@@ -1,0 +1,11 @@
+{
+ "schema": "citymeter-freshness/1",
+ "demo": "sportstores",
+ "builtOn": "2026-12-26",
+ "sources": [
+  {"id": "listings", "th": "รายการร้านอุปกรณ์กีฬา · ทะเบียนวิจัย CityMETER", "en": "Listings of sport stores · CityMETER research register", "cycle": "round", "newest": "2026-11-03", "readOn": "2026-12-25", "lateAfterDays": 365, "lane": "B", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "data/shops.json#meta.asOf", "readOn": "data/shops.json#meta.readOn", "cycle": "DATA_METHOD.md: “ชีตวิจัย CityMETER”"}},
+  {"id": "neighbourhoods", "th": "ขอบเขตย่าน · ทะเบียนย่านกลาง CityMETER", "en": "Neighbourhood outlines · CityMETER central neighbourhood registry", "cycle": "round", "newest": null, "readOn": "2026-12-25", "lateAfterDays": 365, "lane": "B", "uses": ["rank-title"], "from": {"readOn": "data/neighborhoods.geojson#metadata.checkedOn", "cycle": "DATA_METHOD.md: “ทะเบียนย่านกลาง CityMETER”"}},
+  {"id": "civil-register", "th": "คนในทะเบียนราษฎรรายเดือน · กรมการปกครอง", "en": "Registered population by month · Department of Provincial Administration", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "A", "uses": ["population-age-15-59"], "of": {"demo": "administrativearea", "source": "civil-register"}}
+ ],
+ "noFigures": {"data/brand-logos.json": "logos", "data/provinces.geojson": "outlines and names of areas and lines", "data/venue-buildings.geojson": "shapes of buildings and grounds", "data/venue-logos.json": "logos"}
+}
