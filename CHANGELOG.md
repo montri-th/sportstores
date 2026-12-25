@@ -2,6 +2,15 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.5 — 2026-12-26
+
+- Open any province, district, subdistrict, shopping centre, neighbourhood or shop and read its market in one section: who is there, the price level, how many shops of the same kind there are, the hours likely to be busy, and how many people it gains or loses by 2030, with the opportunities, obstacles and risks.
+- A flat first map uses the room beside the key, so the area is drawn larger.
+- When a source is waiting for its next round the page says so under its sources, with the date its data reaches.
+- When the main source of an answer is two rounds late, the page keeps the figures and stops giving the answer and the ranking.
+- The last Thai words of the English page are in English.
+- The shared shell is citymeter-shell 0.10.0. The data are those of release 0.3.4.
+
 ## 0.3.4 — 2026-12-25
 
 - At the owner's request: no link to GitHub on the page or in the documents it opens. Sources kept on GitHub are named in words. No data file changes.

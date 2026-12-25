@@ -81,7 +81,11 @@ import {buildBreadcrumb, renderBreadcrumb, breadcrumbText} from './breadcrumb.js
 import {createCodec, createNavigator} from './shell/url.js';
 import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre-guard.js';
 import {pageTitle} from './shell/title.js';
+import {createMarket} from './shell/market.js';
+import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
+
+const freshness = pageFreshness();        // which source waits for its next round (data/freshness.json)
 
 const $ = id => document.getElementById(id);
 const FIELDS = ['search', 'cohort', 'segment', 'province', 'channel', 'venue', 'neighborhood'];
@@ -404,6 +408,25 @@ function trendCtx() {
 }
 
 /* ---------- panel ---------- */
+// Reading the market (shared shell, js/shell/market.js): the area on screen, or the whole country without one, or the shop that is open.
+const market = createMarket({fetchJSON, dataset: 'sportstores'});
+/** The leading brands are counted over every listing that enters the page’s totals there, whatever the filters say: so is the section’s own count. */
+function marketView() {
+  const {mode, id} = state.panel, r = mode === 'store' && rowById(id), open = mode === 'area' && openArea();
+  if (r) {
+    const province = provinceByName(r.province)?.code || '', at = state.subareas?.get(province) ? placesOf(province).get(r.id) : null, district = at?.district || '', subdistrict = at?.sub || '';
+    if (hasPoint(r)) return {lon: r.longitude, lat: r.latitude, province, district, subdistrict, venueId: r.mallId || '', own: {inside: state.data.rows.filter(x => isAdditive(x) && x.mallId && x.mallId === r.mallId).length}};
+    return {code: subdistrict ? `${province}/S/${subdistrict}` : district ? `${province}/D/${district}` : province};
+  }
+  const centre = mode === 'venue' && currentVenue(), hood = mode === 'neighborhood' && areaById(id)?.properties, p = centre?.point;
+  if (p) return {lon: p.longitude, lat: p.latitude, province: provinceByName(centre.province)?.code || p.provinceCode || '', venueId: p.externalId || centre.id, self: false, own: {inside: state.data.rows.filter(x => isAdditive(x) && x.mallId && x.mallId === (p.externalId || centre.id)).length}};
+  if (Array.isArray(hood?.center)) return {lon: hood.center[0], lat: hood.center[1], province: hood.provinceCode || '', hoodId: hood.id, self: false};
+  if (mode !== 'overview' && !open) return null;
+  const places = open && placesOf(open.province), province = $('province').value, brands = new Map();
+  for (const x of state.data.rows) if (x.brand && isAdditive(x) && (open ? isIn(x, places, open.code) : !province || x.province === province)) brands.set(x.brand, (brands.get(x.brand) || 0) + 1);
+  return {code: open ? `${open.province}/${open.level}/${open.code}` : selectedProvinceCode() || 'TH', own: {brands: [...brands]}};
+}
+
 function renderPanel(summary = summarize(state.rows, state.data.centers)) {
   const view = $('panel-view');
   const mode = state.panel.mode;
@@ -430,6 +453,7 @@ function renderPanel(summary = summarize(state.rows, state.data.centers)) {
   } else if (profile) renderMapAha({areas: []}, null, areaCardHtml(profile, LANG));
   else $('map-aha').hidden = true;
   view.innerHTML = html;
+  market.mount(view, marketView(), {fold: '#ctx-trend'});
   view.dataset.mode = mode;
   syncBuildingLine();
   const key = `${mode}:${state.panel.id}:${state.panel.venue}:${$('province').value}`;

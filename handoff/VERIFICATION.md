@@ -1,4 +1,6 @@
-# Verification record — release 0.3.4 (2026-12-25)
+# Verification record — release 0.3.5 (2026-12-25)
+
+**Release 0.3.5 (2026-12-26, cache tag `20261225-r8`):** citymeter-shell 0.10.0: Open any province, district, subdistrict, shopping centre, neighbourhood or shop and read its market in one section: who is there, the price level, how many shops of the same kind there are, the hours likely to be busy, and how many people it gains or loses by 2030, with the opportunities, obstacles and risks; a flat first map uses the room beside the key, so the area is drawn larger; when a source is waiting for its next round the page says so under its sources, with the date its data reaches; when the main source of an answer is two rounds late, the page keeps the figures and stops giving the answer and the ranking; the last Thai words of the English page are in English. The whole test suite passes on this release. The data files are those of release 0.3.4; everything below was recorded for that release unless it says otherwise.
 
 **Release 0.3.4 (2026-12-25, cache tag `20261225-r7`):** no link to GitHub on the page or in the documents it opens. No data file changes; this demo's own tests pass. The record of release 0.3.3 follows.
 
