@@ -2,6 +2,13 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.6 — 2026-12-26
+
+- 2 more listings are tied to the centre their own branch name names: 559 of 1,099 listings stand in a centre.
+- The research register was read again on 26 December 2026.
+- No listing was added or removed.
+- The shared shell is citymeter-shell 0.10.0. The data were built again on 26 December 2026.
+
 ## 0.3.5 — 2026-12-26
 
 - Open any province, district, subdistrict, shopping centre, neighbourhood or shop and read its market in one section: who is there, the price level, how many shops of the same kind there are, the hours likely to be busy, and how many people it gains or loses by 2030, with the opportunities, obstacles and risks.
