@@ -1,4 +1,6 @@
-# Verification record — release 0.3.6 (2026-12-25)
+# Verification record — release 0.3.7 (2026-12-25)
+
+**Release 0.3.7 (2026-12-26, cache tag `20261226-r1`):** citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes. This demo's own tests pass.
 
 **Release 0.3.6 (2026-12-26, cache tag `20261225-r9`):** citymeter-shell 0.10.0: 2 more listings are tied to the centre their own branch name names: 559 of 1,099 listings stand in a centre; the research register was read again on 26 December 2026; no listing was added or removed. The whole test suite passes on this release. The data files were built again from the register read on 26 December 2026; everything below was recorded for the releases before unless it says otherwise.
 

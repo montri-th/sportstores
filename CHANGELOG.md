@@ -2,6 +2,10 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.7 — 2026-12-26
+
+- citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes.
+
 ## 0.3.6 — 2026-12-26
 
 - 2 more listings are tied to the centre their own branch name names: 559 of 1,099 listings stand in a centre.
