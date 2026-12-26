@@ -2,8 +2,8 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-sport-stores",
-  "productVersion": "0.3.5",
-  "updatedOn": "2026-12-25",
+  "productVersion": "0.3.6",
+  "updatedOn": "2026-12-26",
   "language": "th-TH",
   "languages": [
     "th",
@@ -13,9 +13,9 @@
   "repository": "https://github.com/montri-th/sportstores",
   "liveUrl": "https://montri-th.github.io/sportstores/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/sportstores/",
-  "releaseTag": "20261225-r8",
+  "releaseTag": "20261225-r9",
   "delivery": {
-    "cacheTag": "?v=20261225-r8"
+    "cacheTag": "?v=20261225-r9"
   },
   "shell": {
     "name": "citymeter-shell",
@@ -78,13 +78,13 @@
     "rule": "a listing outside every linked mall shows the building its own point stands in (3 m at a wall), else the nearest within 25 m, said as not confirmed (at the owner's request, release 0.3.0)",
     "module": "js/shell/venue-campus.js installPlaceBuildings",
     "measured": {
-      "on": "2026-12-25",
+      "on": "2026-12-26",
       "with": "CityMETER building footprints (V4); the page asks OpenStreetMap first, so a pin may read differently there",
-      "listingsOnTheirOwnPoint": 182,
+      "listingsOnTheirOwnPoint": 180,
       "noFootprintsThereToMeasure": 10,
-      "inside": 94,
+      "inside": 93,
       "nearestUpTo5m": 7,
-      "nearest5to10m": 26,
+      "nearest5to10m": 25,
       "nearest10to25m": 11,
       "noneWithin25m": 34
     }
@@ -139,9 +139,9 @@
   },
   "venueLinks": {
     "rule": "by venue id, only where the research register records the link as confirmed; never a candidate, never a name",
-    "listings": 557,
+    "listings": 559,
     "passTheCountRule": 432,
-    "confirmedByTheReviewOfPublicTenantRosters": 67,
+    "confirmedByTheReviewOfPublicTenantRosters": 69,
     "onTheVenuesReferencePoint": 350,
     "venues": 120
   },
@@ -162,8 +162,8 @@
     "master": {
       "title": "CityMETER Sport Stores Thailand — Research Master",
       "tab": "02_STORES",
-      "exportSha256": "f2a9b8a7b116b2d2850ad959b03f2e0077ad9bd90df381427601b55fefbc4b89",
-      "exportedOn": "2026-12-25",
+      "exportSha256": "197d4edce890a407e4398ead6918f29ea7e28fe3ce562d0655d20d3d8df38b36",
+      "exportedOn": "2026-12-26",
       "rows": 1099
     },
     "countRule": {
@@ -171,15 +171,15 @@
       "en": "One count per store or point of sale of the sport brands and retailers in the research list, as the brand, a retailer or a shopping centre publishes it, with a province; listings waiting to be confirmed as a store or a counter are not counted."
     },
     "files": {
-      "data/shops.json": "ca8873e4f0ad0f3332a1232c0a31915af8d23f8768dd095b93c9597d79776b3a",
-      "data/neighborhoods.geojson": "54e3ed4d4dc62d71ad446a1b2ffd9c60d8e0e98f90b147549fc4dd388ca90c7a",
-      "data/provinces.geojson": "136ca280e53e42bd6b2bf97ef927f52952c6b7e1fe2c97560d46d94c942562b4",
-      "data/venue-buildings.geojson": "dfd5e9fd1b5b60ca7f67dd3b280f5ec045704e288406e5a597b1ea7bfb7ad05f",
-      "data/brand-logos.json": "b879d121c12f3521a04c952d2d7358647ee5397d78dd98e23e190741fd6eb35d",
-      "data/venue-logos.json": "70e1a5d83bf85e896ac5a3ff24c0ebacd888be23a45f9ea8ba33a8bf559c96a8",
+      "data/shops.json": "fc7bac2c6550955616f5dc012560282dc1c70ac7281d78876014ceda78e2ce99",
+      "data/neighborhoods.geojson": "8455050a47ef5677def7c13d159a4bf150da2b4c5e3516597b4b104e515c641e",
+      "data/provinces.geojson": "366d599b4b6233b787fcd19c6dbbfedeaec112da044eb88d85feba93cc4d1ceb",
+      "data/venue-buildings.geojson": "f1765519364b60a8cdbe126792e3d04f32042a4535e9190e124e202a3610fbcf",
+      "data/brand-logos.json": "74bf182b850baa93ce01bd2f538bfff5f956a4e139c5f1dbecc15319bc04b587",
+      "data/venue-logos.json": "a090547408842d632e8c429bc8553b9d08c5c729887ea37d9613765844eb3ee5",
       "assets/brand-logos.svg": "b20bcda3e03f7113f7460314f9638062d134744884d9baf04d728f1221c80e05",
       "assets/venue-logos.svg": "89922d203ee3db23e58975f56038dec8a7d725f595e9dc7008ee1af41bc8e5c4",
-      "assets/brand-logos-manifest.json": "14390bcaeee986eb5b57b8c29e6f1c8f032cc3c65107458c9e0eda20633c24a7"
+      "assets/brand-logos-manifest.json": "694886a605d60e4334c8b20d4d368a613bd8d9a36242f9fefccb402403fb7579"
     },
     "counts": {
       "records": 1099,
@@ -217,7 +217,7 @@
       "2026-11-03",
       "2026-11-03"
     ],
-    "exportedOn": "2026-12-25"
+    "exportedOn": "2026-12-26"
   },
   "areaContext": {
     "measure": "population-age-15-59",
