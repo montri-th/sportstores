@@ -1,6 +1,6 @@
 {
   "name": "citymeter-sport-stores",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "private": true,
   "type": "module",
   "description": "CityMETER · Sport Stores — neighbourhood-first map of sport stores in Thailand: brands, venues and the central neighbourhood registry",
