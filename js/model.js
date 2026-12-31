@@ -98,7 +98,7 @@ export const MEASURES = Object.freeze({
   // The provinces of a country view whose finding is about provinces (js/area-insight.js summarizeProvinceInsight): the map and the list count what the finding counts.
   listings: Object.freeze({id: 'listings', field: 'pos', unit: 'รายการ', other: 'brands', otherUnit: 'แบรนด์', rows: 'รายการ'}),
 });
-export const measureOf = (rows = []) => (new Set(rows.filter(isAdditive).map(r => r.brand)).size === 1 ? MEASURES.outlets : MEASURES.brands);
+export const measureOf = (rows = [], places = false) => ((places && rows.some(isAdditive)) || new Set(rows.filter(isAdditive).map(r => r.brand)).size === 1 ? MEASURES.outlets : MEASURES.brands);
 
 /** Evidence of a listing (02_STORES evidence_status). */
 export const EVIDENCE = Object.freeze({
@@ -218,6 +218,8 @@ export function filterRows(rows, f = {}) {
   return rows.filter(r => {
     if (reason ? r.cohort !== 'review' || r.review !== reason : cohort === 'noprovince' ? r.province : cohort !== 'all' && r.cohort !== cohort) return false;
     if (f.segment && r.segment !== f.segment) return false;
+    if (f.brand && r.brandId !== f.brand && r.brand !== f.brand) return false;
+    if (f.owner && r.owner !== f.owner) return false;
     if (f.province && r.province !== f.province) return false;
     if (f.channel && r.channel !== f.channel) return false;
     if (f.venue && r.venue !== f.venue) return false;

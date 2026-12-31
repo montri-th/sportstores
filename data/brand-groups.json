@@ -1,0 +1,158 @@
+{
+ "schema": "citymeter-brand-groups/1",
+ "asOf": "2026-12-30",
+ "source": {
+  "th": "ชีตวิจัยบริษัทแม่ของแบรนด์ ทีมวิจัย Landometer อ่าน 30 ธ.ค. 2569 แต่ละแบรนด์มีหน้าอ้างอิงที่ผู้อ่านคนที่สองเปิดแล้วพบข้อความนั้น",
+  "en": "Research sheet of brands’ parent companies, Landometer research team, read 30 Dec 2026; each brand has a page where a second reader found it said"
+ },
+ "brands": 21,
+ "groups": {
+  "BR-SP-006": {
+   "group": "The Mall Group",
+   "th": "เดอะมอลล์ กรุ๊ป",
+   "basis": "news",
+   "source": "ผู้จัดการออนไลน์",
+   "url": "https://mgronline.com/business/detail/9600000034087"
+  },
+  "BR-SP-009": {
+   "group": "Central Group",
+   "th": "กลุ่มเซ็นทรัล",
+   "basis": "official page",
+   "source": "Supersports",
+   "url": "https://www.supersports.co.th/pages/about-supersports"
+  },
+  "BR-SP-010": {
+   "group": "Decathlon",
+   "th": "ดีแคทลอน",
+   "basis": "official page",
+   "source": "Decathlon Thailand",
+   "url": "https://sportadvice-en.decathlon.co.th/the-history-of-decathlon-decathlon-thailand"
+  },
+  "BR-SP-011": {
+   "group": "ANTA Sports",
+   "th": "อันท่า สปอร์ตส์",
+   "basis": "other page",
+   "source": "ir.anta.com",
+   "url": "https://ir.anta.com/en/about.php"
+  },
+  "BR-SP-012": {
+   "group": "3G Capital",
+   "th": "ทรีจี แคปปิตอล",
+   "basis": "official page",
+   "source": "Skechers",
+   "url": "https://about.skechers.com/press-release/3g-capital-completes-acquisition-of-skechers"
+  },
+  "BR-SP-013": {
+   "group": "adidas AG",
+   "th": "อาดิดาส",
+   "basis": "annual report",
+   "source": "adidas Annual Report",
+   "url": "https://report.adidas-group.com/2025/en/additional-information/declaration-of-support.html"
+  },
+  "BR-SP-014": {
+   "group": "Nike, Inc.",
+   "th": "ไนกี้",
+   "basis": "annual report",
+   "source": "NIKE Annual Report",
+   "url": "https://investors.nike.com/_assets/_8b9bd9202cde5f4dd21362c85b62eea9/nike/db/950/9324/annual_report/354352%281%29_76_Nike-Inc_COMBO_WR_R1.pdf#page=163"
+  },
+  "BR-SP-015": {
+   "group": "Under Armour, Inc.",
+   "th": "อันเดอร์ อาร์เมอร์",
+   "basis": "annual report",
+   "source": "Under Armour SEC Form 10-K",
+   "url": "https://www.sec.gov/Archives/edgar/data/1336917/000114036126028573/ef20077982_ars.pdf#page=68"
+  },
+  "BR-SP-016": {
+   "group": "PUMA",
+   "th": "พูม่า",
+   "basis": "official page",
+   "source": "PUMA Thailand",
+   "url": "https://th.puma.com/th/en/imprint/IMPRINT.html"
+  },
+  "BR-SP-020": {
+   "group": "ASICS",
+   "th": "เอสิคซ์",
+   "basis": "official page",
+   "source": "ASICS Thailand",
+   "url": "https://www.asics.com/th/en-th/termsconditions"
+  },
+  "BR-SP-023": {
+   "group": "Deckers Brands",
+   "th": "เดกเกอร์ส",
+   "basis": "other page",
+   "source": "ir.deckers.com",
+   "url": "https://ir.deckers.com/company-information/faq"
+  },
+  "BR-SP-027": {
+   "group": "Central Group",
+   "th": "กลุ่มเซ็นทรัล",
+   "basis": "official page",
+   "source": "Central Retail corporate presentation",
+   "url": "https://www.centralretail.com/storage/document/company-material/2025/20250912-crc-times-issue-6-en.pdf#page=19"
+  },
+  "BR-SP-033": {
+   "group": "Nike, Inc.",
+   "th": "ไนกี้",
+   "basis": "other page",
+   "source": "converse.co.th",
+   "url": "https://converse.co.th/pages/about-converse"
+  },
+  "BR-SP-034": {
+   "group": "ASICS",
+   "th": "เอสิคซ์",
+   "basis": "official page",
+   "source": "ASICS Corporation",
+   "url": "https://corp3.asics.com/en/press/article/2026-06-10_company-split"
+  },
+  "BR-SP-035": {
+   "group": "JD Sports Fashion",
+   "th": "เจดี สปอร์ตส์",
+   "basis": "other page",
+   "source": "srpplaw.com",
+   "url": "https://www.srpplaw.com/post/srpp-advised-crc-sports-co-ltd-on-the-acquisition-of-shares-in-jd-sports-fashion-thailand-co"
+  },
+  "BR-SP-049": {
+   "group": "Xebio Group",
+   "th": "เซบิโอ กรุ๊ป",
+   "basis": "official page",
+   "source": "Xebio Group",
+   "url": "https://www.xebio.co.jp/en/company/group-companies.html"
+  },
+  "BR-SP-080": {
+   "group": "Central Group",
+   "th": "กลุ่มเซ็นทรัล",
+   "basis": "official page",
+   "source": "CRC Sports",
+   "url": "https://www.crcsports.co.th/en/our-brands/12/columbia"
+  },
+  "BR-SP-082": {
+   "group": "Thai Outdoor Group",
+   "th": "ไทย เอาท์ดอร์ กรุ๊ป",
+   "basis": "official page",
+   "source": "Thai Outdoor Group",
+   "url": "https://www.thaioutdoorgroup.com/wp-content/uploads/2022/12/Company-Profile-Nov2022.pdf#page=1"
+  },
+  "BR-SP-084": {
+   "group": "Thai Outdoor Group",
+   "th": "ไทย เอาท์ดอร์ กรุ๊ป",
+   "basis": "official page",
+   "source": "Thai Outdoor Group",
+   "url": "https://www.thaioutdoorgroup.com/brands/smart-travel/"
+  },
+  "BR-SP-D5d88f45050c": {
+   "group": "lululemon athletica inc.",
+   "th": "ลูลูเลมอน",
+   "basis": "annual report",
+   "source": "lululemon SEC annual filing",
+   "url": "https://www.sec.gov/Archives/edgar/data/1397187/000139718726000020/lulu-20260201xex211.htm"
+  },
+  "BR-SP-D985c079feeb": {
+   "group": "EssilorLuxottica",
+   "th": "เอสซีลอร์ลักซอตติกา",
+   "basis": "other page",
+   "source": "cdn.uc.assets.prezly.com",
+   "url": "https://cdn.uc.assets.prezly.com/08164149-45ed-4e8b-9bbd-53904e231831/-/inline/no/brain-dead-x-oakley-press-release.pdf#page=3"
+  }
+ }
+}
