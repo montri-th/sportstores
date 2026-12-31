@@ -6,7 +6,7 @@
  * 4ff5c1fb…80). DATAVIZ-02/03: the approved light 41-sample LUT is consumed unchanged on both themes; nothing is
  * interpolated here.
  *
- * All 41 samples (owner standing rule “Color scale ขอให้ใช้ 41 scales ตาม LDS เสมอ”; the rank method CityMETER ·
+ * All 41 samples (owner standing rule always use all 41 LDS colour samples; the rank method CityMETER ·
  * Shopping Center set on 2026-10-25 and CityMETER · Commercial District uses, montri-th/commercialdistrict
  * js/scales.js `buildRamp`): the colour of a value is the LUT sample of its rank among the measured nonzero values
  * being read (the neighbourhoods, provinces or matrix cells on screen). Equal values share one sample; the highest

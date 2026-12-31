@@ -2,6 +2,11 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.9 — 2026-12-31
+
+- How much the page is used is counted in totals, without knowing who. A line under the answer says what is counted and turns it off.
+- citymeter-shell 0.12.0. No data file changes.
+
 ## 0.3.8 — 2026-12-31
 
 - A name typed in the search box opens what it means: a brand, a company, a shop, a centre or an area (`js/find.js`).
