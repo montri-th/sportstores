@@ -149,7 +149,7 @@ test('the address of a district and a subdistrict: the official code, its provin
 });
 
 test('the page wires the shared modules: outlines one province at a time, one source of pins, the building of every pin', () => {
-  assert.match(app, /createSubareaStore\(\{fetchJSON, onLoad: onOutlines, onError: onOutlinesFailed\}\)/); assert.match(app, /const AREA_WAIT_MS = 8000;/);
+  assert.match(app, /createSubareaStore\(\{fetchJSON: outlineJSON, onLoad: onOutlines, onError: onOutlinesFailed\}\)/); assert.match(app, /const AREA_WAIT_MS = 8000;/);
   assert.match(app, /installPlaceBuildings\(map, \{\n    fetchJSON, beforeId: MASSING_BEFORE/); assert.doesNotMatch(app, /reachM/, 'the shared reach of 25 m');
   assert.match(app, /const LIT_MIN_ZOOM = LIT_ZOOM, LIT_MAX = matchMedia\('\(max-width: 760px\)'\)\.matches \? LIT_PHONE : LIT_MOST;/); assert.match(app, /const standsAlone = r => Boolean\(r\) && !r\.mallId && hasPoint\(r\);/);
   assert.ok(app.indexOf('state.placeBuildings = installPlaceBuildings') < app.indexOf('state.xray = installVenueXray'), 'the x-ray of the open building is the last 3D layer');
