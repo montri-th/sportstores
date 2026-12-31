@@ -2,6 +2,12 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.10 — 2026-12-31
+
+- The section of the neighbourhoods says what stands round the places of this kind more than round other businesses of the same district, and what customers told those who asked them.
+- The registered people to December 2030 on a neighbourhood are the middle of the projection, no longer the low end of its range. An open neighbourhood stands clear of the legend, and its card on a phone keeps the count and the buttons.
+- citymeter-shell 0.13.0.
+
 ## 0.3.9 — 2026-12-31
 
 - How much the page is used is counted in totals, without knowing who. A line under the answer says what is counted and turns it off.
