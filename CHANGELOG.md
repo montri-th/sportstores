@@ -2,6 +2,12 @@
 
 Newest first. Figures are listings in the research register on the day it was read, not a count of every shop in Thailand.
 
+## 0.3.11 — 2027-01-01
+
+- Where the page is published its register arrives in parts: the whole country at once, with every point to about a kilometre, and the exact point and the sources of a place when a reader looks at its province.
+- A place opens on its exact point as before, and every count, name and link is the same.
+- citymeter-shell 0.14.0. No data file changes.
+
 ## 0.3.10 — 2026-12-31
 
 - The section of the neighbourhoods says what stands round the places of this kind more than round other businesses of the same district, and what customers told those who asked them.

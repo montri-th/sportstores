@@ -65,6 +65,7 @@ import {installVenueBuildings, HOST_LAYERS} from './buildings.js';
 import {installVenueXray} from './venue-xray.js';
 import {installVenueCampus, installPlaceBuildings, buildingWords, PLACE_LAYER} from './shell/venue-campus.js';
 import {createSubareaStore, installSubareaLayers, registerSubareaNames, openedBy, provinceOfCode, districtOfCode, areaName, areaBounds, areaPoints, levelWord} from './shell/subareas.js';
+import {openParts} from './shell/parts.js';
 import {assignNeighborhood, summarizeNeighborhoods} from './neighborhoods.js';
 import {configureBrandLogos, brandLogoMarkup, getBrandLogo} from './brand-logos.js';
 import {configureVenueLogos} from './venue-logos.js';
@@ -178,6 +179,33 @@ function onOutlinesFailed(code, error) {
 }
 /** Where every listing of a read province is (js/area-level.js placeListings), worked out once. */
 const placesOf = code => { if (!state.places.has(code)) state.places.set(code, placeListings(state.data.rows, state.subareas, code)); return state.places.get(code); };
+
+// ---- the register arrives in parts (js/shell/parts.js): the exact points and the sources of a province come when it is looked into ----
+const provincesOf = rows => rows.map(r => provinceByName(r?.province)?.code || '');
+/** The provinces of some listings, and of what stands round them. */
+const partsOf = rows => [...provincesOf(rows), ...state.parts.near(rows.map(r => [r?.longitude, r?.latitude]))];
+/** A place opens with its exact point and its sources, and those round it: their parts are read first. True while they are on their way. */
+function waitFor(rows, again) {
+  if (!state.parts || state.parts.whole || state.parts.has(partsOf(rows))) return false;
+  $('panel').setAttribute('aria-busy', 'true');
+  state.parts.need(partsOf(rows)).then(() => { $('panel').removeAttribute('aria-busy'); again(); });
+  return true;
+}
+/** What the view looks into: the chosen province, the neighbourhoods in focus, and the listings on the page of an open table. */
+function lookInto() {
+  if (!state.parts || state.parts.whole) return null;
+  const page = $('results').hidden ? [] : state.tableRows.slice(state.page * 25, state.page * 25 + 25).map(t => t.row);
+  return state.parts.need([selectedProvinceCode(), ...[selectedNeighborhood(), ...(state.focusIds || []).map(areaById)].map(f => f?.properties?.provinceCode), ...provincesOf(page)]);
+}
+/** Parts have come: the points and the table say it exactly now. The view, the panel and the camera stay as they are. */
+function onParts() {
+  if (!state.started) return;
+  updatePins();
+  if (state.loaded) updateSpatialLayers();
+  renderTable();
+}
+/** The outlines of a province are read after its places are here in full, so its districts are counted once and rightly. */
+const outlineJSON = async resource => { await state.parts?.need([/([A-Z]{3})\.json$/.exec(resource)?.[1]]); return fetchJSON(resource); };
 /** The areas on view: the districts of the chosen province, or the subdistricts of `district`; null where another view is open. */
 function levelOf(district = state.area.district) {
   const province = selectedProvinceCode();
@@ -307,6 +335,7 @@ function update({fit = false} = {}) {
   }
   drawChart();
   renderTable();
+  lookInto();
   saveURL();
   announce(`พบ ${num(s.records)} รายการ ${num(s.brands)} แบรนด์`);
 }
@@ -550,6 +579,7 @@ function selectNeighborhood(id, {fromMap = false} = {}) {
 function selectStore(id, {fly = true, showPopup = false, fromPin = false} = {}) {
   const r = rowById(id);
   if (!r) return;
+  if (waitFor([r], () => selectStore(id, {fly, showPopup, fromPin}))) return;
   // A listing outside the open area closes the area, so the path above the listing stays true.
   const open = openArea();
   if (open && !isIn(r, placesOf(open.province), open.code)) { state.area = noArea(); state.panel = basePanel(); update(); }
@@ -588,6 +618,7 @@ function selectStore(id, {fly = true, showPopup = false, fromPin = false} = {}) 
 }
 
 function selectVenue(mallId, venue) {
+  if (waitFor(state.data.rows.filter(r => (mallId ? r.mallId === mallId : r.venue === venue)), () => selectVenue(mallId, venue))) return;
   pushHistory();
   state.panel = {mode: 'venue', id: mallId || '', venue: venue || ''};
   state.selectedId = '';
@@ -706,7 +737,7 @@ function onPanelAction(event) {
     case 'explore-top': exploreTop(); break;
     case 'clear-focus': clearFocus(); break;
     case 'open-charts': openInsights(true); closeMobilePanel(); break;
-    case 'open-table': $('results').hidden = false; closeMobilePanel(); $('toggle-table').focus({preventScroll: true}); break;
+    case 'open-table': $('results').hidden = false; lookInto(); closeMobilePanel(); $('toggle-table').focus({preventScroll: true}); break;
     case 'clear-filter': clearFilter(id); break;
     case 'crumb-country': $('province').value = ''; $('neighborhood').value = ''; resetToOverview(); break;
     case 'crumb-province': { const name = provinceNameFrom(id); if ([...$('province').options].some(o => o.value === name)) $('province').value = name; $('neighborhood').value = ''; resetToOverview(); break; }
@@ -1092,6 +1123,7 @@ function buildingAt(point) {
 function installSpatialLayers() {
   const map = state.map;
   state.loaded = true;
+  state.parts.follow(state.map);
   // MapLibre 5.6.2 throws in its tile cover when the pitched building camera zooms out through 13–14 (js/shell/maplibre-guard.js).
   guardRetainedTiles(map, maplibregl.getVersion?.());
   const palette = basemapPalette(theme());
@@ -1295,7 +1327,9 @@ function initMap() {
 async function startMap() {
   const el = $('map-failure');
   state.mapFailed = false;
-  try { await loadMapLibrary(); el.hidden = true; initMap(); }
+  // The places in view are framed on their exact points: they come while the map's own code does.
+  const near = lookInto();
+  try { await loadMapLibrary(); await Promise.race([near, new Promise(resolve => setTimeout(resolve, PART_WAIT_MS))]); el.hidden = true; initMap(); }
   catch (e) {
     state.mapFailed = true;
     syncBuildingLine();
@@ -1429,6 +1463,7 @@ function restoreFromHistory() {
   Object.assign(state, {view: 'centers', focusAreaIds: [], autoFocus: true, panel: overviewPanel(), history: [], area: noArea()});
   state.popup?.remove(); state.popup = null;
   restoreFromURL();
+  if (['store', 'venue'].includes(state.panel.mode) && waitFor(openRows(), restoreFromHistory)) return;
   $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
   const open = state.panel.mode === 'venue' || state.panel.mode === 'store';
   update({fit: !open});
@@ -1481,10 +1516,10 @@ function wireEvents() {
   document.querySelector('.skip').onclick = () => { openMobilePanel(); $('dataset-title').focus(); };
   $('toggle-insights').onclick = () => openInsights($('insight-content').hidden);
   if (typeof ResizeObserver === 'function') new ResizeObserver(syncBottomPanel).observe($('insights')); else window.addEventListener('resize', syncBottomPanel);
-  $('open-table').onclick = () => { $('results').hidden = false; closeMobilePanel(); $('toggle-table').focus(); };
+  $('open-table').onclick = () => { $('results').hidden = false; lookInto(); closeMobilePanel(); $('toggle-table').focus(); };
   $('toggle-table').onclick = () => { $('results').hidden = true; $('open-table').focus(); };
-  $('prev-page').onclick = () => { state.page--; renderTable(); };
-  $('next-page').onclick = () => { state.page++; renderTable(); };
+  $('prev-page').onclick = () => { state.page--; renderTable(); lookInto(); };
+  $('next-page').onclick = () => { state.page++; renderTable(); lookInto(); };
   $('theme').onchange = applyTheme;
   const colorMedia = matchMedia('(prefers-color-scheme: dark)');
   const onColorChange = () => { if ($('theme').value === 'auto') applyTheme(); };
@@ -1501,6 +1536,7 @@ const PARTIAL = {
   'data/provinces.geojson': ['กรอบจังหวัด', 'แผนที่ไม่แสดงขอบจังหวัด', 'Province outlines', 'The map shows no province outlines'],
   'basemap': ['แผนที่ฐาน', 'ถนน แหล่งน้ำ และอาคารพื้นหลังอาจไม่แสดง ข้อมูลในแผงและตารางยังใช้ได้', 'Basemap', 'Roads, water and background buildings may be missing; the panel and the table still work'],
   'trend': ['กราฟบริบทของพื้นที่', 'ไม่แสดงกราฟบริบทของพื้นที่ ตัวเลขร้านและแผนที่ยังใช้ได้', 'Area context chart', 'The area context chart is not shown; the shop figures and the map still work'],
+  'parts': ['จุดละเอียดและแหล่งข้อมูลของบางจังหวัด', 'จุดของจังหวัดนั้นอาจคลาดได้ราวหนึ่งกิโลเมตร ชื่อและจำนวนยังใช้ได้', 'Exact points and sources of some provinces', 'Points there may be off by about a kilometre; names and counts still hold'],
   'data/brand-logos.json': ['โลโก้แบรนด์', 'แสดงชื่อแทนโลโก้', 'Brand logos', 'Names are shown instead of logos'],
   'data/venue-logos.json': ['โลโก้สถานที่', 'แสดงชื่อแทนโลโก้', 'Venue logos', 'Names are shown instead of logos'],
   'data/venue-buildings.geojson': ['อาคารของสถานที่', 'สถานที่ไม่แสดงเป็นอาคารบนแผนที่', 'Venue buildings', 'Venues are not drawn as buildings on the map'],
@@ -1513,6 +1549,10 @@ function partial(key) {
   window.dispatchEvent(new CustomEvent('citymeter:partial', {detail: {id: key, label: words[0], effect: words[1], labelEn: words[2], effectEn: words[3]}}));
 }
 
+/** The listings of the open place: the listing itself, or those of the venue. */
+const openRows = () => (state.panel.mode === 'store' ? [rowById(state.panel.id)] : state.data.rows.filter(r => (state.panel.id ? r.mallId === state.panel.id : r.venue === state.panel.venue)));
+/** The longest the map waits, at its start, for the exact points of what it frames. */
+const PART_WAIT_MS = 2500;
 /** The longest a link to a district waits for its outlines before the page opens on its province. */
 const AREA_WAIT_MS = 8000;
 async function init() {
@@ -1521,6 +1561,7 @@ async function init() {
     const results = await Promise.allSettled(resources.map(fetchJSON));
     if (results[0].status === 'rejected') throw results[0].reason;
     state.data = results[0].value;
+    state.parts = openParts(state.data, {fetchJSON, onChange: onParts, onError: e => { partial('parts'); console.warn('Part of the register unavailable', e?.message || e); }});
     // The company group behind each brand (js/shell/find-shops.js); the study of parents is an optional file.
     joinGroups(state.data, results.at(-1).status === 'fulfilled' ? results.at(-1).value : null);
     for (const [index, kind] of [[1, 'neighborhood'], [2, 'building'], [4, 'province']]) {
@@ -1556,8 +1597,10 @@ async function init() {
     for (const f of [...state.neighborhoods.features].sort((a, b) => String(a.properties.name).localeCompare(String(b.properties.name), 'th'))) { const o = document.createElement('option'); o.value = areaKey(f); o.textContent = f.properties.name; $('neighborhood').append(o); }
     $('category-items').innerHTML = Object.entries(SEGMENTS).map(([, name], i) => `<span><i class="category-swatch category-${i + 1}" aria-hidden="true"></i>${esc(name)}</span>`).join('');
 
-    state.subareas = createSubareaStore({fetchJSON, onLoad: onOutlines, onError: onOutlinesFailed});
+    state.subareas = createSubareaStore({fetchJSON: outlineJSON, onLoad: onOutlines, onError: onOutlinesFailed});
     restoreFromURL();
+    // A link to a place opens on its exact point: its part is waited for a moment, never longer.
+    if (['store', 'venue'].includes(state.panel.mode)) await Promise.race([state.parts.need(partsOf(openRows())), new Promise(resolve => setTimeout(resolve, AREA_WAIT_MS))]);
     // A shared link to a district opens on that district: its outlines are waited for a moment, never longer.
     if (areaCode()) await Promise.race([state.subareas.ensure(provinceOfCode(areaCode())), new Promise(resolve => setTimeout(resolve, AREA_WAIT_MS))]);
     $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
