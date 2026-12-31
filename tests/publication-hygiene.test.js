@@ -40,6 +40,7 @@ const PHONE_AT_END = new RegExp(`${EDGE}(?:0[2-9]\\d{7,8}|66[2-9]\\d{7,8})(?=/?$
 const LINK_IN_TEXT = /https?:\/\/[^\s"'<>\\)\]}]+/g;
 const LINE_HOST = /(^|\.)(line\.me|lin\.ee|line\.naver\.jp)$/, LINE_IN_TEXT = /(?:line\.me|lin\.ee)\//i;
 const HANDLE = /\/@(?!-?\d+\.\d+,)[^/?#]+/, EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+const PERSON = /^https?:\/\/(?:[^/?#]+\.)?linkedin\.com\/in\//i;          // a person's own page is that person's account
 const thaiDigits = s => s.replace(/[๐-๙]/g, d => String('๐๑๒๓๔๕๖๗๘๙'.indexOf(d)));
 /** A text as the address bar shows it: percent-decoded (three rounds, run by run), Thai digits as ASCII digits, zero-width characters removed. */
 function decoded(text) {
@@ -56,7 +57,7 @@ const afterHost = link => decoded(link.replace(/^https?:\/\/[^/?#]+/, ''));
 const phoneAtLinkEnd = link => afterHost(link).split(/[?#&=]/).map(piece => PHONE_AT_END.exec(piece)).find(Boolean);
 const hostOf = link => link.replace(/^https?:\/\//, '').split(/[/?#]/)[0].toLowerCase();
 /** What a published link's own text gives away, or ''. */
-const contactIn = link => (phoneIn(link) || phoneAtLinkEnd(link) ? 'telephone' : EMAIL.test(afterHost(link)) ? 'email' : LINE_HOST.test(hostOf(link)) || LINE_IN_TEXT.test(afterHost(link)) ? 'line_id' : HANDLE.test(afterHost(link).split(/[?#]/)[0]) ? 'account_handle' : '');
+const contactIn = link => (phoneIn(link) || phoneAtLinkEnd(link) ? 'telephone' : EMAIL.test(afterHost(link)) ? 'email' : LINE_HOST.test(hostOf(link)) || LINE_IN_TEXT.test(afterHost(link)) ? 'line_id' : HANDLE.test(afterHost(link).split(/[?#]/)[0]) || PERSON.test(link) ? 'account_handle' : '');
 
 function files(dir, out = []) {
   for (const name of readdirSync(dir)) {
