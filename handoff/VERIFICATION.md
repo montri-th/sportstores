@@ -1,4 +1,6 @@
-# Verification record — release 0.3.7 (2026-12-25)
+# Verification record — release 0.3.8 (2026-12-31)
+
+**Release 0.3.8 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, an open record without a point shows the province it is in, a view about one brand or one company shows all of its places, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point and shows the neighbourhoods where this kind of business gathers. New data file: the companies behind 21 brands (`data/brand-groups.json`). This demo's own tests pass.
 
 **Release 0.3.7 (2026-12-26, cache tag `20261226-r1`):** citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes. This demo's own tests pass.
 

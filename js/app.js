@@ -66,7 +66,7 @@ import {installVenueXray} from './venue-xray.js';
 import {installVenueCampus, installPlaceBuildings, buildingWords, PLACE_LAYER} from './shell/venue-campus.js';
 import {createSubareaStore, installSubareaLayers, registerSubareaNames, openedBy, provinceOfCode, districtOfCode, areaName, areaBounds, areaPoints, levelWord} from './shell/subareas.js';
 import {assignNeighborhood, summarizeNeighborhoods} from './neighborhoods.js';
-import {configureBrandLogos, brandLogoMarkup} from './brand-logos.js';
+import {configureBrandLogos, brandLogoMarkup, getBrandLogo} from './brand-logos.js';
 import {configureVenueLogos} from './venue-logos.js';
 import {rampLegendHTML} from './scales.js';
 import {registerDataNames} from './lang.js';
@@ -81,6 +81,12 @@ import {buildBreadcrumb, renderBreadcrumb, breadcrumbText} from './breadcrumb.js
 import {createCodec, createNavigator} from './shell/url.js';
 import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre-guard.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import {companyHead} from './shell/subject.js';
+import {LIT_ZOOM, LIT_MOST, LIT_PHONE} from './shell/lit-places.js';
+import {zoneOpen, watchZone, unitOf} from './shell/zones.js';
+import {joinGroups, storeTitle} from './shell/find-shops.js';
+import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
@@ -88,7 +94,9 @@ import {LOOK} from './look.js';
 const freshness = pageFreshness();        // which source waits for its next round (data/freshness.json)
 
 const $ = id => document.getElementById(id);
-const FIELDS = ['search', 'cohort', 'segment', 'province', 'channel', 'venue', 'neighborhood'];
+const FIELDS = ['search', 'cohort', 'segment', 'province', 'channel', 'venue', 'neighborhood', 'brand', 'owner'];
+/** One brand (`n=brand:<id>`) or the group behind several (`n=company:<name>`): a network of the address, not a filter of it. */
+const NETWORKS = ['brand', 'owner'];
 const BANGKOK = {center: [100.548, 13.738], zoom: 12.6};
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobilePortrait = () => matchMedia('(max-width: 760px) and (orientation: portrait)').matches;
@@ -113,6 +121,10 @@ const state = {
 };
 
 /* ---------- helpers ---------- */
+/** The id a brand has in the register, else its name; and the name back. */
+const brandId = name => state.data.brands?.find(b => b.name === name)?.id || name, brandName = id => state.data.brands?.find(b => b.id === id)?.name || id;
+/** The company group of a brand when it has another brand on this page too, else ''. */
+const groupOf = id => { const own = state.data.rows.find(r => r.brandId === id || r.brand === id)?.owner; return own && state.data.rows.some(r => r.owner === own && r.brandId !== id && r.brand !== id) ? own : ''; };
 const values = () => Object.fromEntries(FIELDS.map(k => [k, $(k).value]));
 const areaKey = f => (f ? f.id || f.properties.id : '');
 const selectedNeighborhood = () => state.neighborhoods.features.find(f => areaKey(f) === $('neighborhood').value) || null;
@@ -204,7 +216,7 @@ function selectArea(code, {fromMap = false} = {}) {
 // data/shops.json centers[].id).
 const nav = createNavigator(createCodec({
   dataset: DATASET.key, levels: ['P', 'D', 'S'], place: {province: 'province', D: 'district', S: 'sub'}, provinceOf: provinceOfCode,
-  items: {store: 'store', place: 'venue'}, filters: FIELDS, levelFilters: ['neighborhood'],
+  items: {store: 'store', place: 'venue'}, networks: {brand: 'brand', owner: 'company'}, filters: FIELDS.filter(f => !NETWORKS.includes(f)), levelFilters: ['neighborhood'],
   rename: {areas: 'focus', view: 'view', view3d: 'v3d', cam: 'cam'},
 }), {onPop: restoreFromHistory});
 
@@ -250,7 +262,7 @@ function applyTheme() {
 function update({fit = false} = {}) {
   const f = values(), feature = selectedNeighborhood();
   state.scopeRows = filterRows(state.data.rows, {...f, neighborhoodIds: null});
-  state.measure = measureOf(state.scopeRows);
+  state.measure = measureOf(state.scopeRows, Boolean($('owner').value));      // the places of one company are counted as places, whatever their brands
   state.brand = new Set(state.scopeRows.map(r => r.brand)).size === 1 ? state.scopeRows[0].brand : '';
   if (feature) state.area = noArea();
   readOutlines();
@@ -261,7 +273,7 @@ function update({fit = false} = {}) {
   // The whole country, and brands that gather in no three neighbourhoods (js/area-insight.js): the finding names provinces.
   state.spread = feature || f.province || oneBrand() ? null : summarizeProvinceInsight(top, state.baseRows);
   // Nothing is in focus by itself where the view is about provinces or districts, or where one brand is left.
-  state.focusIds = state.focusAreaIds.length ? state.focusAreaIds : (state.autoFocus && !feature && !byLevel && !oneBrand() && !state.spread ? top.areaIds : []);
+  state.focusIds = state.focusAreaIds.length ? state.focusAreaIds : (state.autoFocus && !zoneOpen() && !feature && !byLevel && !oneBrand() && !state.spread ? top.areaIds : []);
   state.rows = state.focusIds.length ? filterAreaRows(state.baseRows, state.neighborhoods, new Set(state.focusIds)) : state.baseRows;
   state.tableRows = withParts(state.rows);
   state.page = 0;
@@ -279,7 +291,7 @@ function update({fit = false} = {}) {
 
   $('result-count').textContent = num(s.records);
   $('filter-count').textContent = activeFilterCount(f) ? String(activeFilterCount(f)) : '';
-  $('filter-chips').innerHTML = renderFilterChips(f, {cohort: Object.fromEntries(cohortOptions(state.data.rows).map(o => [o.value, o.label])), channel: CHANNELS, province: Object.fromEntries(PROVINCES.map(p => [p.en, p.th])), neighborhood: Object.fromEntries(state.neighborhoods.features.map(a => [areaKey(a), a.properties.name]))});
+  $('filter-chips').innerHTML = renderFilterChips(f, {brand: {[f.brand]: brandName(f.brand)}, parent: f.brand ? groupOf(f.brand) : '', cohort: Object.fromEntries(cohortOptions(state.data.rows).map(o => [o.value, o.label])), channel: CHANNELS, province: Object.fromEntries(PROVINCES.map(p => [p.en, p.th])), neighborhood: Object.fromEntries(state.neighborhoods.features.map(a => [areaKey(a), a.properties.name]))});
   renderPanel(s);
   renderLegend();
   updatePins();
@@ -373,8 +385,8 @@ function renderCrumbs() {
   $('crumbs').innerHTML = renderBreadcrumb(crumbs);
   // Tab title: what the view shows, then the product, ≤ 60 characters (LDS FAVICON-01, js/shell/title.js).
   const r = state.panel.mode === 'store' ? rowById(state.panel.id) : null;
-  document.title = pageTitle(r ? r.name || [r.brand, r.venue].filter(Boolean).join(' ')
-    : state.panel.mode === 'venue' && venue ? venue.label : `${DATASET.nounTh} ${crumbs[crumbs.length - 1].label}`);
+  document.title = pageTitle(r ? storeTitle(r)
+    : state.panel.mode === 'venue' && venue ? venue.label : `${$('brand').value ? brandName($('brand').value) : $('owner').value || DATASET.nounTh} ${crumbs[crumbs.length - 1].label}`);
   return crumbs;
 }
 
@@ -446,7 +458,7 @@ function renderPanel(summary = summarize(state.rows, state.data.centers)) {
     const level = focusMode() === 'none' ? state.level : null, code = selectedProvinceCode(), lead = level ? levelFinding(level).areas.map(a => a.area.code) : [], people = lead.length ? peopleShare(provinceSeries(), code, lead) : null;
     const finding = level ? actions => levelFindingHtml(level, {lang: LANG, people, actions}) : levelState() === 'loading' ? () => levelLoadingHtml(code, LANG) : state.spread && focusMode() === 'none' ? actions => provinceFindingHtml(state.spread, insight, {lang: LANG, actions}) : null;
     html = renderOverview({trend: trendCtx(), insight, outlets, finding, areaList: level ? levelListHtml(level, {lang: LANG}) : '',
-      boundary: level ? (LANG === 'en' ? 'District outlines: CityMETER' : `ขอบเขต${levelWord('D', code)}: CityMETER`) : '', brand: state.brand, overview, summary, register: summarize(state.baseRows, state.data.centers), measure: state.measure, provinceMeasure: provinceMeasure(), cohort: $('cohort').value,
+      boundary: level ? (LANG === 'en' ? 'District outlines: CityMETER' : `ขอบเขต${levelWord('D', code)}: CityMETER`) : '', brand: state.brand, company: companyOn(), overview, summary, register: summarize(state.baseRows, state.data.centers), measure: state.measure, provinceMeasure: provinceMeasure(), cohort: $('cohort').value,
       focusMode: focusMode(), areaModel: state.areaModel, asOf: state.data.meta?.asOf || '', readOn: state.data.meta?.readOn || '', venues: overview.areaCount ? [] : rankVenues(state.rows, state.data.centers),
       provinces: frames.filter(p => p.value > 0).sort((a, b) => b.value - a.value || b.pos - a.pos), zeroProvinces: frames.filter(p => p.value === 0).sort((a, b) => a.name.localeCompare(b.name, 'th'))});
     renderMapAha(insight, outlets, level ? levelCardHtml(level, LANG) : finding && state.spread ? provinceCardHtml(state.spread, LANG) : '');
@@ -481,7 +493,8 @@ function renderMapAha(insight, outlets = null, card = '') {
   if (!insight.areas.length && !outlets && !card) { el.hidden = true; return; }
   const mode = focusMode();
   el.hidden = $('panel').classList.contains('is-open');
-  const crumb = `<p class="map-aha-crumb">${esc(breadcrumbText(buildBreadcrumb({area: null, provinceName: $('province').value, ...openPath()})))}</p>`;
+  const whose = outlets ? $('owner').value || String(state.brand || '').split(' — ')[0] : '';
+  const crumb = `<p class="map-aha-crumb${whose ? ' is-subject' : ''}">${whose ? `<span translate="no">${esc(whose)}</span> · ` : ''}<span>${esc(breadcrumbText(buildBreadcrumb({area: null, provinceName: $('province').value, ...openPath()})))}</span></p>`;
   if (card && mode !== 'explicit') { el.innerHTML = `<div>${crumb}${card}</div>`; return; }
   // One brand left: the card says where its outlets are, never “100% of brands” (js/area-insight.js).
   const w = outlets ? outletWords(outlets) : null, mark = brandLogoMarkup(state.brand, {className: 'aha-logo', decorative: false});
@@ -565,6 +578,10 @@ function selectStore(id, {fly = true, showPopup = false, fromPin = false} = {}) 
       wrap.append(h, p, s);
       state.popup = new maplibregl.Popup({maxWidth: '280px', offset: 14, closeButton: true}).setLngLat([r.longitude, r.latitude]).setDOMContent(wrap).addTo(state.map);
     }
+  } else if (state.loaded) {
+    state.popup?.remove(); state.popup = null;
+    if (fly) frameStore(r);
+    state.lastPreset = cameraPreset();
   }
   if (!fromPin || mobilePortrait()) openMobilePanel();
   announce(`เลือก ${r.brand} ${r.name || r.venue}`);
@@ -611,8 +628,17 @@ function frameSolid(targets, {preset, maxZoom, points = [], side = 0, animate: a
   fitPitched(map, bounds, {preset, points: [...ground, ...roof], padding, maxZoom, minZoom: side ? 14.5 : Math.max(14.5, (foot?.zoom ?? maxZoom) - 1), animate: anim});      // a lone building with its roof, however tall: its pin stands there
 }
 
+/** An open record without a point of its own: the province it is in, so that the map and the card speak of the same place; the whole view when that is not known either. */
+function frameProvinceOf(r, {instant = false} = {}) {
+  const b = provinceBounds(state.provinces, provinceByName(r.province)?.code, maplibregl.LngLatBounds);
+  state.framed = null;
+  if (b) fitPitched(state.map, b, {preset: 'plan', padding: cameraPadding(), maxZoom: 11, animate: animate() && !instant});
+  else fitMap({instant});
+}
+
 /** Frame a listing: the building it stands in once that is known (walls, roof and, beside it, its own point), else its point. */
 function frameStore(r, {instant = false} = {}) {
+  if (!hasPoint(r)) { frameProvinceOf(r, {instant}); return; }
   const map = state.map, preset = cameraPreset(), alone = standsAlone(r), targets = alone ? solidsOf(openBuildings()) : [];
   // The first frame of a listing is the family's, also from a closer view; later ones (the phone's sheet closes) keep the reader's.
   const id = `store:${r.id}`, first = state.framed?.id !== id;
@@ -674,7 +700,8 @@ function onPanelAction(event) {
     case 'select-store': selectStore(id); break;
     case 'select-venue': selectVenue(id, value); break;
     case 'filter-cohort': $('cohort').value = value; resetToOverview({keepArea: true}); break;
-    case 'search-brand': $('search').value = value; $('neighborhood').value = ''; resetToOverview({keepArea: true}); $('search').focus({preventScroll: true}); break;
+    case 'open-group': $('brand').value = ''; $('owner').value = value; $('neighborhood').value = ''; resetToOverview({keepArea: true}); break;
+    case 'search-brand': $('brand').value = brandId(value); $('owner').value = ''; $('neighborhood').value = ''; resetToOverview({keepArea: true}); break;
     case 'back': goBack(); break;
     case 'explore-top': exploreTop(); break;
     case 'clear-focus': clearFocus(); break;
@@ -696,6 +723,8 @@ function onPanelAction(event) {
 /** Country/region zooms read the province frames; from PROVINCE_FILL_MAX_ZOOM the neighborhoods carry the scale. */
 const provinceZoom = () => Boolean(state.provinceModel) && (state.map?.getZoom?.() ?? 12) < PROVINCE_FILL_MAX_ZOOM;
 const oneBrand = () => state.measure.id === 'outlets';
+/** The head of a view about one company with several brands here (js/shell/subject.js); '' for any other view. */
+const companyOn = () => ($('owner').value && !state.brand ? companyHead($('owner').value, state.scopeRows.filter(isAdditive), {unit: [unitOf('sportstores', 'th'), unitOf('sportstores', 'en')], mark: b => (getBrandLogo(b) ? brandLogoMarkup(b, {className: 'chip-logo'}) : '')}) : '');
 function renderLegend() {
   const level = state.level, atProvince = !level && provinceZoom();
   const model = level || (atProvince ? state.provinceModel : state.areaModel);
@@ -933,7 +962,7 @@ const ringOf = r => { const out = []; for (let i = 0; i + 1 < r.length; i += 2) 
 
 /* ---------- the building of a pin (js/shell/venue-campus.js installPlaceBuildings) ---------- */
 /** From this zoom the buildings of the pins on screen are drawn too, at most LIT_MAX of them, those nearest to the middle. */
-const LIT_MIN_ZOOM = 15.5, LIT_MAX = 40;
+const LIT_MIN_ZOOM = LIT_ZOOM, LIT_MAX = matchMedia('(max-width: 760px)').matches ? LIT_PHONE : LIT_MOST;
 /** The closest view of one building: a shophouse still stands among its neighbours. The eye-angle camera looks along the ground and shows more of the street, so it may come one step closer. */
 const STORE_ZOOM = 18.2, STORE_ZOOM_EYE = 19;
 /** A lone shop in a large building: free width kept on each side, so the building takes about three fifths of the view and the street round it is still read. */
@@ -1136,7 +1165,7 @@ function installSpatialLayers() {
 
 /** The first view: the linked store or venue, otherwise the overview. */
 function frameFirstView() {
-  if (state.panel.mode === 'store') { const r = rowById(state.panel.id); if (r && hasPoint(r)) frameStore(r, {instant: true}); }
+  if (state.panel.mode === 'store') { const r = rowById(state.panel.id); if (r) frameStore(r, {instant: true}); }
   else if (state.panel.mode === 'venue') { const p = buildVenueProfile(state.scopeRows, {mallId: state.panel.id, venue: state.panel.venue, centers: state.data.centers, geojson: state.neighborhoods}); frameVenue(p, {instant: true}); }
   else fitMap({instant: true});
 }
@@ -1325,7 +1354,7 @@ function closeMobilePanel() {
     // The sheet covered most of the map: re-frame the selected area with the full screen (3D preset when on).
     else if (wasOpen && state.panel.mode === 'neighborhood' && state.loaded) { const f = selectedNeighborhood(); if (f) fitArea(f); }
     else if (wasOpen && state.loaded && state.panel.mode === 'venue') frameVenue(buildVenueProfile(state.scopeRows, {mallId: state.panel.id, venue: state.panel.venue, centers: state.data.centers, geojson: state.neighborhoods}));
-    else if (wasOpen && state.loaded && state.panel.mode === 'store') { const r = rowById(state.panel.id); if (r && hasPoint(r)) frameStore(r); }
+    else if (wasOpen && state.loaded && state.panel.mode === 'store') { const r = rowById(state.panel.id); if (r) frameStore(r); }
     updateSpatialLayers();
   }
 }
@@ -1390,7 +1419,7 @@ function restoreFromURL() {
 /** Frame what a restored address opened (browser back / forward): the venue's building or point, the store's point. */
 function frameOpen() {
   if (state.panel.mode === 'venue') frameVenue(buildVenueProfile(state.scopeRows, {mallId: state.panel.id, venue: state.panel.venue, centers: state.data.centers, geojson: state.neighborhoods}));
-  else { const r = rowById(state.panel.id); if (r && hasPoint(r)) frameStore(r); }
+  else { const r = rowById(state.panel.id); if (r) frameStore(r); }
   state.lastPreset = cameraPreset();
 }
 
@@ -1488,10 +1517,12 @@ function partial(key) {
 const AREA_WAIT_MS = 8000;
 async function init() {
   try {
-    const resources = ['data/shops.json', 'data/neighborhoods.geojson', 'data/venue-buildings.geojson', 'data/brand-logos.json', 'data/provinces.geojson', 'data/venue-logos.json'];
+    const resources = ['data/shops.json', 'data/neighborhoods.geojson', 'data/venue-buildings.geojson', 'data/brand-logos.json', 'data/provinces.geojson', 'data/venue-logos.json', 'data/brand-groups.json'];
     const results = await Promise.allSettled(resources.map(fetchJSON));
     if (results[0].status === 'rejected') throw results[0].reason;
     state.data = results[0].value;
+    // The company group behind each brand (js/shell/find-shops.js); the study of parents is an optional file.
+    joinGroups(state.data, results.at(-1).status === 'fulfilled' ? results.at(-1).value : null);
     for (const [index, kind] of [[1, 'neighborhood'], [2, 'building'], [4, 'province']]) {
       if (results[index].status === 'fulfilled' && !validOptionalFeatureCollection(results[index].value, kind)) {
         const error = new Error('Invalid optional polygon FeatureCollection');
@@ -1534,6 +1565,10 @@ async function init() {
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: () => ({data: state.data, neighborhoods: state.neighborhoods}), rows: text => filterRows(state.data.rows, {...values(), search: text, neighborhoodIds: null}).length, unit: 'รายการ'});
+    // A neighbourhood of this kind lies over the view: every shop it counts is on the map, whatever the page put in focus by itself.
+    watchZone(() => { update(); });
     state.started = true;
     update();
     if (state.panel.mode !== 'overview') openMobilePanel();

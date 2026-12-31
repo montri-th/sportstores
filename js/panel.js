@@ -179,7 +179,7 @@ export const dataFoot = ({asOf = '', readOn = ''} = {}) => [esc(DATASET.footName
  * `finding(actions)`: the finding of the view when it is about provinces or districts (js/area-panel.js); `areaList`: the ranked
  * districts of the province, with `boundary`, the outlines' part of the provenance line.
  */
-export function renderOverview({trend = {html: '', source: ''}, insight, outlets = null, finding = null, areaList = '', boundary = '', brand = '', overview, summary, register = summary, measure = MEASURES.brands, provinceMeasure = measure, cohort = DEFAULT_COHORT, focusMode = 'auto', focused, areaModel, asOf, readOn = '', venues = [], provinces = [], zeroProvinces = []}) {
+export function renderOverview({trend = {html: '', source: ''}, insight, outlets = null, finding = null, areaList = '', boundary = '', brand = '', company = '', overview, summary, register = summary, measure = MEASURES.brands, provinceMeasure = measure, cohort = DEFAULT_COHORT, focusMode = 'auto', focused, areaModel, asOf, readOn = '', venues = [], provinces = [], zeroProvinces = []}) {
   const unplaced = summary.pos - summary.mapped;
   const count = insight.areas.length;
   const share = insight.totalBrands ? Math.round(insight.share) : 0;
@@ -259,7 +259,7 @@ export function renderOverview({trend = {html: '', source: ''}, insight, outlets
   // One provenance line: dataset · source · date · boundary (and the context file's own source when it shows).
   const foot = [dataFoot({asOf, readOn}), esc(boundary), 'ย่านตามทะเบียนย่านกลาง CityMETER',
     unplaced ? `ไม่มีพิกัด ${num(unplaced)} รายการ` : '', register.noProvince ? `ยังไม่ระบุจังหวัด ${num(register.noProvince)} รายการ` : ''].filter(Boolean).join(' · ');
-  return `${brandHead(brand)}${registerLine(register, {cohort})}${aha}${register.pos ? `${metrics}${areaList}${provinceList}${rankList}` : ''}${context}<p class="hint panel-foot"><span>${foot}</span>${trend.html && trend.source ? ` · <span class="trend-source">${esc(trend.source)}</span>` : ''}</p>`;
+  return `${brandHead(brand)}${company}${registerLine(register, {cohort})}${aha}${register.pos ? `${metrics}${areaList}${provinceList}${rankList}` : ''}${context}<p class="hint panel-foot"><span>${foot}</span>${trend.html && trend.source ? ` · <span class="trend-source">${esc(trend.source)}</span>` : ''}</p>`;
 }
 
 /* ---------- Neighborhood profile ---------- */
@@ -379,6 +379,9 @@ export function renderFilterChips(values, labels) {
   const push = (key, text) => chips.push(`<li><button type="button" class="filter-chip" data-action="clear-filter" data-id="${esc(key)}" aria-label="ล้างตัวกรอง ${esc(text)}"><span>${esc(text)}</span><i aria-hidden="true">×</i></button></li>`);
   if (values.search) push('search', `ค้นหา “${values.search}”`);
   if (values.cohort && values.cohort !== DEFAULT_COHORT) push('cohort', labels.cohort[values.cohort] || values.cohort);
+  if (values.brand) push('brand', labels.brand?.[values.brand] || values.brand);
+  if (values.owner) push('owner', values.owner);
+  if (labels.parent) chips.push(`<li><button type="button" class="filter-chip" data-action="open-group" data-value="${esc(labels.parent)}"><span>ทั้งกลุ่ม ${esc(labels.parent)}</span></button></li>`);
   if (values.segment) push('segment', SEGMENTS[values.segment] || values.segment);
   if (values.province) push('province', provinceTh(values.province));
   if (values.channel) push('channel', labels.channel[values.channel] || values.channel);
