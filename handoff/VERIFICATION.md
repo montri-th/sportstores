@@ -1,4 +1,6 @@
-# Verification record — release 0.3.12 (2027-01-01)
+# Verification record — release 0.3.13 (2027-01-01)
+
+**Release 0.3.13 (2027-01-01, cache tag `20270101-r5`):** citymeter-shell 0.16.0. The menu lists Condo for Sale, Condo for Rent and House for Sale, a link to a condominium or an estate of theirs opens it, and the list of what opens, grows or closes near a place names the place itself “here”. Otherwise this page looks and works as before. This demo's own tests pass.
 
 **Release 0.3.12 (2027-01-01, cache tag `20270101-r4`):** The round of January gives 251 more places a point: 735 → 986 of 1,099, so they open on the map and count for the neighbourhoods. The first finding opens on the three neighbourhoods that hold most brands. citymeter-shell 0.15.0. A map that cannot start says why in plain words, a part of the page whose files a site does not hold leaves itself out, the market section says where a register does not reach, and a new block in it lists what opens, grows or closes near the place, each row with its year and the page it was read from. This demo's own tests pass.
 
