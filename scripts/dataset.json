@@ -181,7 +181,9 @@
    "source_locator_point_unverified",
    "provider_point_unverified",
    "official_store_destination_point_unverified",
-   "publisher_named_map_target_not_entrance_verified"
+   "publisher_named_map_target_not_entrance_verified",
+   "osm_element_matched",
+   "published_point_cited"
   ],
   "rejectedRole": [
    "held_source_point_label_conflict"
@@ -199,6 +201,9 @@
   "raw": [
    "raw_source_latitude",
    "raw_source_longitude"
+  ],
+  "host": [
+   "host_venue_linked"
   ]
  },
  "venueLinks": [
